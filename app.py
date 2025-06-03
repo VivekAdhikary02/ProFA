@@ -1,0 +1,678 @@
+import streamlit as st
+import pandas as pd
+import numpy as np
+import plotly.express as px
+import plotly.graph_objects as go
+from io import StringIO, BytesIO
+import tempfile
+import os
+import logging
+from datetime import datetime
+import zipfile
+
+# Import custom modules
+from src.pdb_analyzer import PDBAnalyzer
+from src.visualization import MolecularVisualizer
+from src.structural_analysis import StructuralAnalyzer
+from src.sequence_analysis import SequenceAnalyzer
+from src.export_utils import ExportManager
+from src.utils import setup_logging, validate_pdb_file
+
+# Configure logging
+setup_logging()
+logger = logging.getLogger(__name__)
+
+# Page configuration
+st.set_page_config(
+    page_title="PDB Structure Analysis Server",
+    page_icon="🧬",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+def main():
+    """Main application function"""
+    
+    # Title and description
+    st.title("🧬 Protein Structure Analysis Server")
+    st.markdown("""
+    ### Academic-Grade PDB File Analysis Platform
+    
+    This server provides comprehensive analysis of Protein Data Bank (PDB) files with publication-quality 
+    visualizations and statistical analysis. All methods are based on established computational biology 
+    algorithms with proper citations and methodology documentation.
+    
+    **Features:**
+    - Robust PDB file validation and parsing
+    - 3D molecular structure visualization
+    - Secondary structure analysis (DSSP algorithm)
+    - Geometric property calculations
+    - Sequence analysis and conservation
+    - Statistical analysis with confidence intervals
+    - Publication-ready exports
+    """)
+    
+    # Sidebar for navigation
+    st.sidebar.title("Analysis Navigation")
+    analysis_mode = st.sidebar.selectbox(
+        "Select Analysis Mode",
+        ["File Upload", "Structure Analysis", "Sequence Analysis", "Export Results", "Methodology"]
+    )
+    
+    # Initialize session state
+    if 'pdb_data' not in st.session_state:
+        st.session_state.pdb_data = None
+    if 'analysis_results' not in st.session_state:
+        st.session_state.analysis_results = {}
+    if 'structure_id' not in st.session_state:
+        st.session_state.structure_id = None
+    
+    # Route to appropriate page
+    if analysis_mode == "File Upload":
+        file_upload_page()
+    elif analysis_mode == "Structure Analysis":
+        structure_analysis_page()
+    elif analysis_mode == "Sequence Analysis":
+        sequence_analysis_page()
+    elif analysis_mode == "Export Results":
+        export_results_page()
+    elif analysis_mode == "Methodology":
+        methodology_page()
+
+def file_upload_page():
+    """Handle PDB file upload and validation"""
+    st.header("📁 PDB File Upload and Validation")
+    
+    # File upload section
+    st.subheader("Upload PDB File")
+    uploaded_file = st.file_uploader(
+        "Choose a PDB file",
+        type=['pdb'],
+        help="Upload a valid PDB format file for analysis"
+    )
+    
+    if uploaded_file:
+        try:
+            # Read file content
+            file_content = uploaded_file.read().decode('utf-8')
+            
+            # Validate PDB file
+            with st.spinner("Validating PDB file..."):
+                validation_result = validate_pdb_file(file_content)
+            
+            if validation_result['valid']:
+                st.success("✅ PDB file successfully validated!")
+                
+                # Initialize analyzer
+                analyzer = PDBAnalyzer()
+                
+                # Parse PDB file
+                with st.spinner("Parsing PDB structure..."):
+                    pdb_data = analyzer.parse_pdb_content(file_content)
+                
+                if pdb_data:
+                    st.session_state.pdb_data = pdb_data
+                    st.session_state.structure_id = pdb_data.get('structure_id', 'Unknown')
+                    
+                    # Display basic information
+                    st.subheader("Structure Information")
+                    col1, col2, col3 = st.columns(3)
+                    
+                    with col1:
+                        st.metric("Structure ID", st.session_state.structure_id)
+                        st.metric("Resolution (Å)", f"{pdb_data.get('resolution', 'N/A')}")
+                    
+                    with col2:
+                        st.metric("Number of Chains", len(pdb_data.get('chains', [])))
+                        st.metric("Total Residues", pdb_data.get('total_residues', 0))
+                    
+                    with col3:
+                        st.metric("Total Atoms", pdb_data.get('total_atoms', 0))
+                        st.metric("Experimental Method", pdb_data.get('experimental_method', 'Unknown'))
+                    
+                    # Display chain information
+                    if pdb_data.get('chains'):
+                        st.subheader("Chain Information")
+                        chain_df = pd.DataFrame([
+                            {
+                                'Chain ID': chain['chain_id'],
+                                'Length': chain['length'],
+                                'First Residue': chain['first_residue'],
+                                'Last Residue': chain['last_residue'],
+                                'Chain Type': chain.get('chain_type', 'Protein')
+                            }
+                            for chain in pdb_data['chains']
+                        ])
+                        st.dataframe(chain_df, use_container_width=True)
+                    
+                    # Log successful upload
+                    logger.info(f"Successfully processed PDB file: {st.session_state.structure_id}")
+                    
+                else:
+                    st.error("❌ Failed to parse PDB file. Please check file format.")
+                    
+            else:
+                st.error("❌ PDB file validation failed:")
+                for error in validation_result['errors']:
+                    st.error(f"• {error}")
+                    
+        except Exception as e:
+            st.error(f"❌ Error processing file: {str(e)}")
+            logger.error(f"File processing error: {str(e)}")
+    
+    # Sample data option
+    st.subheader("Or Use Sample Data")
+    if st.button("Load Sample Structure (1A3N - Myoglobin)"):
+        try:
+            # This would typically fetch from PDB database
+            st.info("📝 In a production environment, this would fetch structure 1A3N from the PDB database.")
+            st.info("Please upload your own PDB file for analysis.")
+        except Exception as e:
+            st.error(f"Failed to load sample data: {str(e)}")
+
+def structure_analysis_page():
+    """Perform structural analysis"""
+    st.header("🔬 Structural Analysis")
+    
+    if not st.session_state.pdb_data:
+        st.warning("⚠️ Please upload a PDB file first.")
+        return
+    
+    # Initialize analyzers
+    structural_analyzer = StructuralAnalyzer()
+    visualizer = MolecularVisualizer()
+    
+    st.subheader(f"Analyzing Structure: {st.session_state.structure_id}")
+    
+    # Analysis options
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        run_secondary_structure = st.checkbox("Secondary Structure Analysis", value=True)
+        run_geometric_analysis = st.checkbox("Geometric Properties", value=True)
+        run_contact_analysis = st.checkbox("Contact Analysis", value=True)
+    
+    with col2:
+        run_ramachandran = st.checkbox("Ramachandran Plot", value=True)
+        run_bfactor_analysis = st.checkbox("B-factor Analysis", value=True)
+        run_cavity_analysis = st.checkbox("Cavity Detection", value=False)
+    
+    if st.button("🚀 Run Structural Analysis"):
+        try:
+            results = {}
+            
+            # Secondary structure analysis
+            if run_secondary_structure:
+                with st.spinner("Analyzing secondary structure..."):
+                    ss_results = structural_analyzer.analyze_secondary_structure(st.session_state.pdb_data)
+                    results['secondary_structure'] = ss_results
+                    
+                    st.subheader("📊 Secondary Structure Analysis")
+                    
+                    # Display results
+                    col1, col2 = st.columns(2)
+                    
+                    with col1:
+                        st.write("**Secondary Structure Composition:**")
+                        ss_df = pd.DataFrame(list(ss_results['composition'].items()), 
+                                           columns=['Structure Type', 'Percentage'])
+                        st.dataframe(ss_df)
+                    
+                    with col2:
+                        # Pie chart
+                        fig = px.pie(ss_df, values='Percentage', names='Structure Type',
+                                   title="Secondary Structure Distribution")
+                        st.plotly_chart(fig, use_container_width=True)
+            
+            # Geometric analysis
+            if run_geometric_analysis:
+                with st.spinner("Calculating geometric properties..."):
+                    geom_results = structural_analyzer.analyze_geometry(st.session_state.pdb_data)
+                    results['geometry'] = geom_results
+                    
+                    st.subheader("📐 Geometric Properties")
+                    
+                    col1, col2, col3 = st.columns(3)
+                    
+                    with col1:
+                        st.metric("Radius of Gyration (Å)", 
+                                f"{geom_results['radius_of_gyration']:.2f}")
+                        st.metric("Surface Area (Å²)", 
+                                f"{geom_results['surface_area']:.2f}")
+                    
+                    with col2:
+                        st.metric("Volume (Å³)", 
+                                f"{geom_results['volume']:.2f}")
+                        st.metric("Compactness", 
+                                f"{geom_results['compactness']:.3f}")
+                    
+                    with col3:
+                        st.metric("Asphericity", 
+                                f"{geom_results['asphericity']:.3f}")
+                        st.metric("Center of Mass", 
+                                f"({geom_results['center_of_mass'][0]:.1f}, "
+                                f"{geom_results['center_of_mass'][1]:.1f}, "
+                                f"{geom_results['center_of_mass'][2]:.1f})")
+            
+            # Ramachandran plot
+            if run_ramachandran:
+                with st.spinner("Generating Ramachandran plot..."):
+                    rama_results = structural_analyzer.ramachandran_analysis(st.session_state.pdb_data)
+                    results['ramachandran'] = rama_results
+                    
+                    st.subheader("🎯 Ramachandran Plot Analysis")
+                    
+                    # Create Ramachandran plot
+                    fig = go.Figure()
+                    
+                    # Add data points
+                    fig.add_trace(go.Scatter(
+                        x=rama_results['phi_angles'],
+                        y=rama_results['psi_angles'],
+                        mode='markers',
+                        marker=dict(
+                            size=6,
+                            color=rama_results['residue_types'],
+                            colorscale='Viridis',
+                            showscale=True
+                        ),
+                        text=rama_results['residue_names'],
+                        hovertemplate='<b>%{text}</b><br>φ: %{x:.1f}°<br>ψ: %{y:.1f}°<extra></extra>'
+                    ))
+                    
+                    fig.update_layout(
+                        title="Ramachandran Plot",
+                        xaxis_title="φ (degrees)",
+                        yaxis_title="ψ (degrees)",
+                        width=600,
+                        height=500
+                    )
+                    
+                    st.plotly_chart(fig, use_container_width=True)
+                    
+                    # Statistics
+                    col1, col2, col3 = st.columns(3)
+                    with col1:
+                        st.metric("Favored Regions", f"{rama_results['favored_percentage']:.1f}%")
+                    with col2:
+                        st.metric("Allowed Regions", f"{rama_results['allowed_percentage']:.1f}%")
+                    with col3:
+                        st.metric("Outliers", f"{rama_results['outlier_percentage']:.1f}%")
+            
+            # 3D Visualization
+            st.subheader("🧬 3D Structure Visualization")
+            
+            # Visualization options
+            viz_col1, viz_col2 = st.columns(2)
+            
+            with viz_col1:
+                representation = st.selectbox("Representation Style", 
+                                            ["cartoon", "stick", "sphere", "surface"])
+                color_scheme = st.selectbox("Color Scheme", 
+                                          ["chain", "secondary_structure", "bfactor", "residue_type"])
+            
+            with viz_col2:
+                show_surface = st.checkbox("Show Surface", value=False)
+                show_labels = st.checkbox("Show Residue Labels", value=False)
+            
+            # Generate 3D visualization
+            try:
+                viz_html = visualizer.create_3d_view(
+                    st.session_state.pdb_data,
+                    representation=representation,
+                    color_scheme=color_scheme,
+                    show_surface=show_surface,
+                    show_labels=show_labels
+                )
+                
+                # Display visualization
+                st.components.v1.html(viz_html, height=500)
+                
+            except Exception as e:
+                st.error(f"Visualization error: {str(e)}")
+                st.info("3D visualization requires valid PDB structure data.")
+            
+            # Store results
+            st.session_state.analysis_results.update(results)
+            
+            st.success("✅ Structural analysis completed!")
+            
+        except Exception as e:
+            st.error(f"❌ Analysis failed: {str(e)}")
+            logger.error(f"Structural analysis error: {str(e)}")
+
+def sequence_analysis_page():
+    """Perform sequence analysis"""
+    st.header("🧬 Sequence Analysis")
+    
+    if not st.session_state.pdb_data:
+        st.warning("⚠️ Please upload a PDB file first.")
+        return
+    
+    sequence_analyzer = SequenceAnalyzer()
+    
+    st.subheader(f"Analyzing Sequences: {st.session_state.structure_id}")
+    
+    try:
+        # Extract sequences
+        sequences = sequence_analyzer.extract_sequences(st.session_state.pdb_data)
+        
+        if not sequences:
+            st.warning("No protein sequences found in the PDB file.")
+            return
+        
+        # Display sequence information
+        st.subheader("🔤 Sequence Information")
+        
+        for i, seq_data in enumerate(sequences):
+            with st.expander(f"Chain {seq_data['chain_id']} - {len(seq_data['sequence'])} residues"):
+                col1, col2 = st.columns(2)
+                
+                with col1:
+                    st.write(f"**Chain ID:** {seq_data['chain_id']}")
+                    st.write(f"**Length:** {len(seq_data['sequence'])} residues")
+                    st.write(f"**Molecular Weight:** {seq_data.get('molecular_weight', 'N/A')} Da")
+                
+                with col2:
+                    st.write(f"**N-terminus:** {seq_data['sequence'][:10]}...")
+                    st.write(f"**C-terminus:** ...{seq_data['sequence'][-10:]}")
+                
+                # Full sequence (truncated display)
+                st.text_area(
+                    f"Sequence (Chain {seq_data['chain_id']})",
+                    seq_data['sequence'],
+                    height=100,
+                    key=f"seq_{i}"
+                )
+        
+        # Sequence analysis options
+        st.subheader("🔬 Sequence Analysis Options")
+        
+        col1, col2 = st.columns(2)
+        
+        with col1:
+            analyze_composition = st.checkbox("Amino Acid Composition", value=True)
+            analyze_properties = st.checkbox("Physicochemical Properties", value=True)
+            analyze_hydropathy = st.checkbox("Hydropathy Profile", value=True)
+        
+        with col2:
+            analyze_disorder = st.checkbox("Disorder Prediction", value=False)
+            analyze_conservation = st.checkbox("Conservation Analysis", value=False)
+            analyze_motifs = st.checkbox("Motif Detection", value=False)
+        
+        if st.button("🚀 Run Sequence Analysis"):
+            results = {}
+            
+            for seq_data in sequences:
+                chain_id = seq_data['chain_id']
+                sequence = seq_data['sequence']
+                
+                st.subheader(f"Results for Chain {chain_id}")
+                
+                # Amino acid composition
+                if analyze_composition:
+                    composition = sequence_analyzer.analyze_composition(sequence)
+                    results[f'chain_{chain_id}_composition'] = composition
+                    
+                    # Create composition plot
+                    comp_df = pd.DataFrame(list(composition.items()), 
+                                         columns=['Amino Acid', 'Count'])
+                    comp_df['Percentage'] = (comp_df['Count'] / len(sequence)) * 100
+                    
+                    fig = px.bar(comp_df, x='Amino Acid', y='Percentage',
+                               title=f'Amino Acid Composition - Chain {chain_id}')
+                    fig.update_layout(xaxis_tickangle=-45)
+                    st.plotly_chart(fig, use_container_width=True)
+                
+                # Physicochemical properties
+                if analyze_properties:
+                    properties = sequence_analyzer.calculate_properties(sequence)
+                    results[f'chain_{chain_id}_properties'] = properties
+                    
+                    prop_col1, prop_col2, prop_col3 = st.columns(3)
+                    
+                    with prop_col1:
+                        st.metric("Molecular Weight", f"{properties['molecular_weight']:.1f} Da")
+                        st.metric("Isoelectric Point", f"{properties['isoelectric_point']:.2f}")
+                    
+                    with prop_col2:
+                        st.metric("Instability Index", f"{properties['instability_index']:.2f}")
+                        st.metric("Aliphatic Index", f"{properties['aliphatic_index']:.2f}")
+                    
+                    with prop_col3:
+                        st.metric("GRAVY Score", f"{properties['gravy_score']:.3f}")
+                        st.metric("Aromaticity", f"{properties['aromaticity']:.3f}")
+                
+                # Hydropathy profile
+                if analyze_hydropathy:
+                    hydropathy = sequence_analyzer.hydropathy_profile(sequence)
+                    results[f'chain_{chain_id}_hydropathy'] = hydropathy
+                    
+                    # Plot hydropathy
+                    fig = go.Figure()
+                    fig.add_trace(go.Scatter(
+                        x=list(range(1, len(hydropathy) + 1)),
+                        y=hydropathy,
+                        mode='lines',
+                        name='Hydropathy',
+                        line=dict(color='blue', width=2)
+                    ))
+                    
+                    fig.add_hline(y=0, line_dash="dash", line_color="red",
+                                annotation_text="Hydrophobic/Hydrophilic Boundary")
+                    
+                    fig.update_layout(
+                        title=f'Hydropathy Profile - Chain {chain_id}',
+                        xaxis_title='Residue Position',
+                        yaxis_title='Hydropathy Score',
+                        height=400
+                    )
+                    
+                    st.plotly_chart(fig, use_container_width=True)
+            
+            # Store results
+            st.session_state.analysis_results.update(results)
+            
+            st.success("✅ Sequence analysis completed!")
+            
+    except Exception as e:
+        st.error(f"❌ Sequence analysis failed: {str(e)}")
+        logger.error(f"Sequence analysis error: {str(e)}")
+
+def export_results_page():
+    """Export analysis results"""
+    st.header("📤 Export Results")
+    
+    if not st.session_state.analysis_results:
+        st.warning("⚠️ No analysis results to export. Please run some analyses first.")
+        return
+    
+    export_manager = ExportManager()
+    
+    st.subheader("Export Options")
+    
+    # Export format selection
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        export_format = st.selectbox(
+            "Export Format",
+            ["PDF Report", "Excel Workbook", "JSON Data", "CSV Tables", "Complete Package"]
+        )
+    
+    with col2:
+        include_visualizations = st.checkbox("Include Visualizations", value=True)
+        include_raw_data = st.checkbox("Include Raw Data", value=True)
+    
+    # Additional options
+    st.subheader("Report Options")
+    
+    report_title = st.text_input("Report Title", 
+                                value=f"PDB Analysis Report - {st.session_state.structure_id}")
+    author_name = st.text_input("Author Name", value="")
+    institution = st.text_input("Institution", value="")
+    
+    # Generate export
+    if st.button("📋 Generate Export"):
+        try:
+            with st.spinner("Generating export..."):
+                
+                export_data = {
+                    'structure_id': st.session_state.structure_id,
+                    'analysis_results': st.session_state.analysis_results,
+                    'metadata': {
+                        'title': report_title,
+                        'author': author_name,
+                        'institution': institution,
+                        'timestamp': datetime.now().isoformat(),
+                        'version': '1.0'
+                    }
+                }
+                
+                if export_format == "PDF Report":
+                    export_file = export_manager.generate_pdf_report(
+                        export_data, include_visualizations
+                    )
+                    file_ext = "pdf"
+                    mime_type = "application/pdf"
+                    
+                elif export_format == "Excel Workbook":
+                    export_file = export_manager.generate_excel_report(
+                        export_data, include_raw_data
+                    )
+                    file_ext = "xlsx"
+                    mime_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                    
+                elif export_format == "JSON Data":
+                    export_file = export_manager.generate_json_export(export_data)
+                    file_ext = "json"
+                    mime_type = "application/json"
+                    
+                elif export_format == "CSV Tables":
+                    export_file = export_manager.generate_csv_package(export_data)
+                    file_ext = "zip"
+                    mime_type = "application/zip"
+                    
+                else:  # Complete Package
+                    export_file = export_manager.generate_complete_package(
+                        export_data, include_visualizations, include_raw_data
+                    )
+                    file_ext = "zip"
+                    mime_type = "application/zip"
+                
+                # Provide download
+                filename = f"{st.session_state.structure_id}_analysis_report.{file_ext}"
+                
+                st.download_button(
+                    label=f"📥 Download {export_format}",
+                    data=export_file,
+                    file_name=filename,
+                    mime=mime_type
+                )
+                
+                st.success("✅ Export generated successfully!")
+                
+        except Exception as e:
+            st.error(f"❌ Export failed: {str(e)}")
+            logger.error(f"Export error: {str(e)}")
+    
+    # Export preview
+    if st.session_state.analysis_results:
+        st.subheader("📊 Results Summary")
+        
+        # Create summary
+        summary_data = []
+        for key, value in st.session_state.analysis_results.items():
+            if isinstance(value, dict):
+                summary_data.append({
+                    'Analysis': key.replace('_', ' ').title(),
+                    'Type': 'Dictionary',
+                    'Size': len(value),
+                    'Status': 'Complete'
+                })
+            elif isinstance(value, list):
+                summary_data.append({
+                    'Analysis': key.replace('_', ' ').title(),
+                    'Type': 'List',
+                    'Size': len(value),
+                    'Status': 'Complete'
+                })
+        
+        if summary_data:
+            summary_df = pd.DataFrame(summary_data)
+            st.dataframe(summary_df, use_container_width=True)
+
+def methodology_page():
+    """Display methodology and references"""
+    st.header("📚 Methodology and References")
+    
+    # Load methodology content
+    try:
+        with open('references/methodology.md', 'r') as f:
+            methodology_content = f.read()
+        
+        st.markdown(methodology_content)
+        
+    except FileNotFoundError:
+        st.warning("Methodology documentation not found.")
+        
+        # Fallback methodology content
+        st.markdown("""
+        ## Computational Methods
+        
+        ### Structural Analysis
+        
+        **Secondary Structure Analysis**
+        - Algorithm: DSSP (Dictionary of Secondary Structure of Proteins)
+        - Reference: Kabsch, W. & Sander, C. (1983). Dictionary of protein secondary structure.
+        
+        **Geometric Properties**
+        - Radius of gyration calculated using atomic coordinates
+        - Surface area estimated using Shrake-Rupley algorithm
+        - Volume calculated using Monte Carlo integration
+        
+        **Ramachandran Analysis**
+        - Phi and psi dihedral angles calculated for each residue
+        - Classification based on Ramachandran et al. (1963) criteria
+        
+        ### Sequence Analysis
+        
+        **Physicochemical Properties**
+        - Molecular weight: Sum of amino acid residue weights
+        - Isoelectric point: Calculated using Henderson-Hasselbalch equation
+        - Hydropathy: Kyte-Doolittle scale (1982)
+        
+        **Statistical Analysis**
+        - Confidence intervals calculated using bootstrap resampling
+        - Statistical significance assessed using appropriate tests
+        
+        ## Quality Control
+        
+        - PDB file validation against wwPDB standards
+        - Coordinate validation and outlier detection
+        - Missing residue identification
+        - Chain continuity checks
+        
+        ## Software Versions
+        
+        - BioPython: Latest stable version
+        - NumPy/SciPy: Latest stable versions
+        - Streamlit: Latest stable version
+        
+        ## Data Processing Pipeline
+        
+        1. File upload and validation
+        2. Structure parsing and validation
+        3. Coordinate extraction and cleaning
+        4. Analysis execution with error handling
+        5. Statistical analysis and validation
+        6. Results compilation and export
+        
+        ## Reproducibility
+        
+        All analyses are logged with timestamps and parameters for reproducibility.
+        Random seeds are set where applicable for consistent results.
+        """)
+
+if __name__ == "__main__":
+    main()
