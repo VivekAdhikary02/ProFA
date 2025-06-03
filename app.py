@@ -345,7 +345,7 @@ def structure_analysis_page():
                 )
                 
                 # Display visualization
-                st.components.v1.html(viz_html, height=500)
+                st.html(viz_html)
                 
             except Exception as e:
                 st.error(f"Visualization error: {str(e)}")
@@ -359,6 +359,200 @@ def structure_analysis_page():
         except Exception as e:
             st.error(f"❌ Analysis failed: {str(e)}")
             logger.error(f"Structural analysis error: {str(e)}")
+
+def angular_analysis_page():
+    """Perform angular analysis of protein structures"""
+    st.markdown("""
+    <h2 style="color: #1f4e79; font-family: 'Times New Roman', serif; border-bottom: 1px solid #dee2e6; padding-bottom: 10px;">
+        Angular Analysis
+    </h2>
+    """, unsafe_allow_html=True)
+    
+    if not st.session_state.pdb_data:
+        st.warning("⚠️ Please upload a PDB file first.")
+        return
+    
+    # Initialize angle analyzer
+    angle_analyzer = AngleAnalyzer()
+    
+    st.markdown(f"""
+    <div style="background-color: #e8f4f8; padding: 15px; border-radius: 5px; margin: 20px 0;">
+        <strong>Structure:</strong> {st.session_state.structure_id}
+    </div>
+    """, unsafe_allow_html=True)
+    
+    # Analysis options
+    st.subheader("Analysis Configuration")
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        run_bond_angles = st.checkbox("Bond Angle Analysis", value=True, 
+                                     help="Calculate angles between consecutive CA atoms")
+        run_dihedral_angles = st.checkbox("Dihedral Angle Analysis", value=True,
+                                        help="Calculate phi and psi backbone dihedral angles")
+    
+    with col2:
+        show_statistics = st.checkbox("Statistical Analysis", value=True)
+        show_chain_analysis = st.checkbox("Per-Chain Analysis", value=True)
+    
+    if st.button("Run Angular Analysis", type="primary"):
+        try:
+            results = {}
+            
+            # Bond angle analysis
+            if run_bond_angles:
+                with st.spinner("Calculating bond angles..."):
+                    bond_results = angle_analyzer.calculate_bond_angles(st.session_state.pdb_data)
+                    results['bond_angles'] = bond_results
+                    
+                    if 'error' not in bond_results:
+                        st.subheader("Bond Angle Analysis Results")
+                        st.markdown("**Method:** Consecutive CA Atom Bond Angles")
+                        
+                        # Display statistics
+                        if show_statistics and bond_results.get('angle_statistics'):
+                            stats = bond_results['angle_statistics']
+                            col1, col2, col3, col4 = st.columns(4)
+                            
+                            with col1:
+                                st.metric("Total Angles", stats['total_angles'])
+                                st.metric("Mean Angle", f"{stats['mean_angle']:.2f}°")
+                            with col2:
+                                st.metric("Median Angle", f"{stats['median_angle']:.2f}°")
+                                st.metric("Std Deviation", f"{stats['std_angle']:.2f}°")
+                            with col3:
+                                st.metric("Min Angle", f"{stats['min_angle']:.2f}°")
+                                st.metric("Max Angle", f"{stats['max_angle']:.2f}°")
+                            with col4:
+                                st.metric("Q25", f"{stats['q25']:.2f}°")
+                                st.metric("Q75", f"{stats['q75']:.2f}°")
+                        
+                        # Display smallest angles (as in your original function)
+                        if bond_results.get('smallest_angles'):
+                            st.subheader("Smallest Bond Angles")
+                            smallest_df = pd.DataFrame([
+                                {
+                                    'Chain': angle['chain_id'],
+                                    'Residue ID': angle['residue_center'],
+                                    'Residue Name': angle['residue_name'],
+                                    'Angle (°)': f"{angle['complementary_angle']:.2f}"
+                                }
+                                for angle in bond_results['smallest_angles'][:10]
+                            ])
+                            st.dataframe(smallest_df, use_container_width=True)
+                        
+                        # Per-chain analysis
+                        if show_chain_analysis and bond_results.get('chain_analysis'):
+                            st.subheader("Per-Chain Bond Angle Statistics")
+                            chain_data = []
+                            for chain_id, chain_stats in bond_results['chain_analysis'].items():
+                                chain_data.append({
+                                    'Chain ID': chain_id,
+                                    'Angle Count': chain_stats['angle_count'],
+                                    'Mean (°)': f"{chain_stats['mean_angle']:.2f}",
+                                    'Std (°)': f"{chain_stats['std_angle']:.2f}",
+                                    'Min (°)': f"{chain_stats['min_angle']:.2f}",
+                                    'Max (°)': f"{chain_stats['max_angle']:.2f}"
+                                })
+                            
+                            chain_df = pd.DataFrame(chain_data)
+                            st.dataframe(chain_df, use_container_width=True)
+            
+            # Dihedral angle analysis
+            if run_dihedral_angles:
+                with st.spinner("Calculating dihedral angles..."):
+                    dihedral_results = angle_analyzer.calculate_dihedral_angles(st.session_state.pdb_data)
+                    results['dihedral_angles'] = dihedral_results
+                    
+                    if 'error' not in dihedral_results:
+                        st.subheader("Dihedral Angle Analysis Results")
+                        st.markdown("**Method:** Backbone Phi and Psi Dihedral Angles")
+                        
+                        # Display statistics
+                        if show_statistics and dihedral_results.get('angle_statistics'):
+                            stats = dihedral_results['angle_statistics']
+                            col1, col2 = st.columns(2)
+                            
+                            with col1:
+                                st.markdown("**Phi Angle Statistics:**")
+                                if stats.get('phi_statistics'):
+                                    phi_stats = stats['phi_statistics']
+                                    st.write(f"Count: {phi_stats['count']}")
+                                    st.write(f"Mean: {phi_stats['mean']:.2f}°")
+                                    st.write(f"Std: {phi_stats['std']:.2f}°")
+                                    st.write(f"Range: {phi_stats['min']:.2f}° to {phi_stats['max']:.2f}°")
+                            
+                            with col2:
+                                st.markdown("**Psi Angle Statistics:**")
+                                if stats.get('psi_statistics'):
+                                    psi_stats = stats['psi_statistics']
+                                    st.write(f"Count: {psi_stats['count']}")
+                                    st.write(f"Mean: {psi_stats['mean']:.2f}°")
+                                    st.write(f"Std: {psi_stats['std']:.2f}°")
+                                    st.write(f"Range: {psi_stats['min']:.2f}° to {psi_stats['max']:.2f}°")
+                        
+                        # Dihedral angle plot
+                        if dihedral_results.get('phi_angles') and dihedral_results.get('psi_angles'):
+                            st.subheader("Phi-Psi Angle Distribution")
+                            
+                            # Create scatter plot
+                            fig = go.Figure()
+                            fig.add_trace(go.Scatter(
+                                x=dihedral_results['phi_angles'],
+                                y=dihedral_results['psi_angles'],
+                                mode='markers',
+                                marker=dict(size=6, opacity=0.7, color='#1f4e79'),
+                                name='Residues',
+                                hovertemplate='Phi: %{x:.1f}°<br>Psi: %{y:.1f}°<extra></extra>'
+                            ))
+                            
+                            fig.update_layout(
+                                title="Phi-Psi Dihedral Angle Plot",
+                                xaxis_title="Phi Angle (degrees)",
+                                yaxis_title="Psi Angle (degrees)",
+                                showlegend=False,
+                                width=600,
+                                height=500
+                            )
+                            
+                            st.plotly_chart(fig, use_container_width=True)
+                        
+                        # Per-chain dihedral analysis
+                        if show_chain_analysis and dihedral_results.get('chain_analysis'):
+                            st.subheader("Per-Chain Dihedral Angle Statistics")
+                            chain_data = []
+                            for chain_id, chain_stats in dihedral_results['chain_analysis'].items():
+                                row = {'Chain ID': chain_id}
+                                
+                                if chain_stats.get('phi_statistics'):
+                                    phi_stats = chain_stats['phi_statistics']
+                                    row.update({
+                                        'Phi Count': phi_stats['count'],
+                                        'Phi Mean (°)': f"{phi_stats['mean']:.2f}",
+                                        'Phi Std (°)': f"{phi_stats['std']:.2f}"
+                                    })
+                                
+                                if chain_stats.get('psi_statistics'):
+                                    psi_stats = chain_stats['psi_statistics']
+                                    row.update({
+                                        'Psi Count': psi_stats['count'],
+                                        'Psi Mean (°)': f"{psi_stats['mean']:.2f}",
+                                        'Psi Std (°)': f"{psi_stats['std']:.2f}"
+                                    })
+                                
+                                chain_data.append(row)
+                            
+                            if chain_data:
+                                chain_df = pd.DataFrame(chain_data)
+                                st.dataframe(chain_df, use_container_width=True)
+            
+            # Store results
+            st.session_state.analysis_results.update(results)
+            st.success("✅ Angular analysis completed successfully!")
+            
+        except Exception as e:
+            st.error(f"❌ Angular analysis failed: {str(e)}")
+            logger.error(f"Angular analysis error: {str(e)}")
 
 def sequence_analysis_page():
     """Perform sequence analysis"""
