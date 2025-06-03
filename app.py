@@ -15,6 +15,7 @@ from src.pdb_analyzer import PDBAnalyzer
 from src.visualization import MolecularVisualizer
 from src.structural_analysis import StructuralAnalyzer
 from src.sequence_analysis import SequenceAnalyzer
+from src.angle_analysis import AngleAnalyzer
 from src.export_utils import ExportManager
 from src.utils import setup_logging, validate_pdb_file
 
@@ -25,7 +26,7 @@ logger = logging.getLogger(__name__)
 # Page configuration
 st.set_page_config(
     page_title="PDB Structure Analysis Server",
-    page_icon="🧬",
+    page_icon="⚗️",
     layout="wide",
     initial_sidebar_state="expanded"
 )
@@ -33,30 +34,50 @@ st.set_page_config(
 def main():
     """Main application function"""
     
-    # Title and description
-    st.title("🧬 Protein Structure Analysis Server")
+    # Header with custom styling
     st.markdown("""
-    ### Academic-Grade PDB File Analysis Platform
+    <div style="text-align: center; padding: 20px 0; border-bottom: 2px solid #1f4e79; margin-bottom: 30px;">
+        <h1 style="color: #1f4e79; font-family: 'Times New Roman', serif; font-size: 2.5em; margin: 0;">
+            Protein Structure Analysis Server
+        </h1>
+        <p style="color: #6c757d; font-size: 1.1em; margin: 10px 0 0 0; font-style: italic;">
+            Academic-Grade Computational Biology Platform
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
     
-    This server provides comprehensive analysis of Protein Data Bank (PDB) files with publication-quality 
-    visualizations and statistical analysis. All methods are based on established computational biology 
-    algorithms with proper citations and methodology documentation.
-    
-    **Features:**
-    - Robust PDB file validation and parsing
-    - 3D molecular structure visualization
-    - Secondary structure analysis (DSSP algorithm)
-    - Geometric property calculations
-    - Sequence analysis and conservation
-    - Statistical analysis with confidence intervals
-    - Publication-ready exports
+    st.markdown("""
+    <div style="background-color: #f8f9fa; padding: 25px; border-radius: 8px; border-left: 4px solid #1f4e79; margin-bottom: 25px;">
+        <h3 style="color: #1f4e79; margin-top: 0;">Platform Overview</h3>
+        <p style="text-align: justify; line-height: 1.6; color: #495057;">
+        This computational platform provides comprehensive analysis of Protein Data Bank (PDB) files with 
+        publication-quality visualizations and rigorous statistical analysis. All methodologies are based on 
+        established computational biology algorithms with proper validation and academic citations.
+        </p>
+        
+        <h4 style="color: #1f4e79; margin-top: 20px;">Analytical Capabilities</h4>
+        <ul style="color: #495057; line-height: 1.5;">
+            <li><strong>Structure Validation:</strong> Comprehensive PDB format validation and quality assessment</li>
+            <li><strong>Geometric Analysis:</strong> Radius of gyration, surface area, and molecular volume calculations</li>
+            <li><strong>Angular Analysis:</strong> Bond angles and backbone dihedral angle computations</li>
+            <li><strong>Secondary Structure:</strong> DSSP-based secondary structure assignment</li>
+            <li><strong>Sequence Analysis:</strong> Physicochemical properties and motif identification</li>
+            <li><strong>3D Visualization:</strong> Interactive molecular structure rendering</li>
+            <li><strong>Export Capabilities:</strong> Publication-ready reports and data packages</li>
+        </ul>
+    </div>
     """)
     
     # Sidebar for navigation
-    st.sidebar.title("Analysis Navigation")
+    st.sidebar.markdown("""
+    <h2 style="color: #1f4e79; font-family: 'Times New Roman', serif; margin-bottom: 20px;">
+        Analysis Navigation
+    </h2>
+    """, unsafe_allow_html=True)
+    
     analysis_mode = st.sidebar.selectbox(
-        "Select Analysis Mode",
-        ["File Upload", "Structure Analysis", "Sequence Analysis", "Export Results", "Methodology"]
+        "Select Analysis Module",
+        ["File Upload", "Structure Analysis", "Angular Analysis", "Sequence Analysis", "Export Results", "Methodology"]
     )
     
     # Initialize session state
@@ -72,6 +93,8 @@ def main():
         file_upload_page()
     elif analysis_mode == "Structure Analysis":
         structure_analysis_page()
+    elif analysis_mode == "Angular Analysis":
+        angular_analysis_page()
     elif analysis_mode == "Sequence Analysis":
         sequence_analysis_page()
     elif analysis_mode == "Export Results":
@@ -81,7 +104,11 @@ def main():
 
 def file_upload_page():
     """Handle PDB file upload and validation"""
-    st.header("📁 PDB File Upload and Validation")
+    st.markdown("""
+    <h2 style="color: #1f4e79; font-family: 'Times New Roman', serif; border-bottom: 1px solid #dee2e6; padding-bottom: 10px;">
+        PDB File Upload and Validation
+    </h2>
+    """, unsafe_allow_html=True)
     
     # File upload section
     st.subheader("Upload PDB File")
@@ -160,15 +187,7 @@ def file_upload_page():
             st.error(f"❌ Error processing file: {str(e)}")
             logger.error(f"File processing error: {str(e)}")
     
-    # Sample data option
-    st.subheader("Or Use Sample Data")
-    if st.button("Load Sample Structure (1A3N - Myoglobin)"):
-        try:
-            # This would typically fetch from PDB database
-            st.info("📝 In a production environment, this would fetch structure 1A3N from the PDB database.")
-            st.info("Please upload your own PDB file for analysis.")
-        except Exception as e:
-            st.error(f"Failed to load sample data: {str(e)}")
+
 
 def structure_analysis_page():
     """Perform structural analysis"""
