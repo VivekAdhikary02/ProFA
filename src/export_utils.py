@@ -228,15 +228,45 @@ class ExportManager:
             logger.info("PDF report generated successfully")
             return buffer.getvalue()
             
-        except ImportError:
+        except ImportError as e:
             # Fallback if reportlab is not available
-            logger.warning("ReportLab not available, generating simple text report")
-            return self._generate_text_report(export_data).encode('utf-8')
+            logger.error(f"ReportLab import failed: {str(e)}")
+            fallback_content = f"""
+PDF Generation Error: ReportLab library not available.
+
+This appears to be a library installation issue. The system attempted to generate a PDF report
+but the required ReportLab library is not properly installed or accessible.
+
+Error details: {str(e)}
+
+Please try the following alternatives:
+1. Use Excel export format instead
+2. Use JSON or CSV export formats
+3. Contact system administrator to install ReportLab
+
+Analysis Summary:
+Structure ID: {export_data.get('structure_id', 'Unknown')}
+Analysis Date: {export_data.get('metadata', {}).get('timestamp', 'Unknown')}
+Author: {export_data.get('metadata', {}).get('author', 'Not specified')}
+
+For complete results, please use alternative export formats.
+"""
+            return fallback_content.encode('utf-8')
             
         except Exception as e:
             logger.error(f"PDF generation failed: {str(e)}")
-            # Generate simple text report as fallback
-            return self._generate_text_report(export_data).encode('utf-8')
+            error_content = f"""
+PDF Generation Error
+
+An error occurred while generating the PDF report:
+{str(e)}
+
+Please try using an alternative export format such as Excel (.xlsx) or JSON.
+
+Structure ID: {export_data.get('structure_id', 'Unknown')}
+Analysis Date: {export_data.get('metadata', {}).get('timestamp', 'Unknown')}
+"""
+            return error_content.encode('utf-8')
     
     def generate_excel_report(self, export_data: Dict[str, Any], include_raw_data: bool = True) -> bytes:
         """
