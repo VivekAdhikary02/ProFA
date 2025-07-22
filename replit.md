@@ -1,0 +1,86 @@
+# PDB Structure Analysis Server
+
+## Project Overview
+A streamlined Streamlit-based web application for analyzing Protein Data Bank (PDB) files. The server provides focused analytical capabilities with a simplified interface.
+
+## Recent Changes
+**Date: 2025-07-22**
+- **Major Architecture Simplification**: Removed complex navigation system and sidebar functionality
+- **Streamlined Interface**: Centered file upload on landing page, single submit button for all analyses
+- **Feature Reduction**: Removed Secondary Structure Analysis, Ramachandran Plot Analysis, Dihedral Angle Analysis, 3D Visualization, and Methodology sections per user requirements
+- **Enhanced Bond Angle Analysis**: Added display of all calculated angles with expandable view and download functionality
+- **HETATOM Detection**: Added function to detect and analyze HETATOM records in PDB files
+- **Chain-wise Sequence Export**: Added individual chain sequence downloads and combined FASTA export
+
+## Current Features (Kept)
+1. **File Upload & Validation**: Centered PDB file upload with validation
+2. **Basic Structure Information**: Chain count, residue count, atom count, experimental details
+3. **Geometric Analysis**: Radius of gyration, surface area, molecular volume
+4. **Bond Angle Analysis** (User's Original Method): 
+   - Consecutive CA atom bond angles
+   - All calculated angles display
+   - Table of 10 smallest angles
+   - Statistical summaries
+5. **Sequence Extraction**: Chain-wise sequence extraction with download options
+6. **Physicochemical Properties**: Amino acid composition and properties analysis
+7. **HETATOM Analysis**: Detection and extraction of non-standard atoms
+
+## Removed Features
+- Secondary Structure Analysis (DSSP-based)
+- Ramachandran Plot Analysis
+- Dihedral Angle Analysis (Phi/Psi)
+- 3D Structure Visualization
+- Navigation sidebar
+- Methodology documentation
+- Complex interactive controls
+
+## User Preferences
+- **Interface Style**: Simple, streamlined interface without complex navigation
+- **Analysis Workflow**: Single submit button to run all analyses
+- **File Upload**: Centered on main page, not in sidebar
+- **Bond Angle Method**: Keep user's original CA atom bond angle calculator
+- **Data Display**: Show all calculated angles with expandable sections
+- **Export Options**: Chain-wise sequence downloads in FASTA format
+
+## Technical Architecture
+- **Frontend**: Streamlit with academic styling (blue theme #1f4e79, serif fonts)
+- **Backend Modules**:
+  - `src/pdb_analyzer.py`: PDB file parsing and validation
+  - `src/structural_analysis.py`: Geometric analysis (no secondary structure)
+  - `src/angle_analysis.py`: Bond angle calculations (user's method)
+  - `src/sequence_analysis.py`: Sequence extraction and physicochemical analysis
+  - `src/export_utils.py`: Data export functionality
+  - `src/utils.py`: Utility functions and logging
+
+## Workflow
+1. User uploads PDB file (centered interface)
+2. System validates and displays basic structure info
+3. User clicks "Run Complete Analysis" button
+4. All enabled analyses run automatically:
+   - Basic structure information
+   - Geometric analysis
+   - Bond angle analysis (all angles + smallest 10)
+   - Sequence extraction
+   - Physicochemical properties
+   - HETATOM detection (if present)
+5. Results displayed in streamlined format with download options
+6. Reset button to analyze new structure
+
+## Dependencies
+- streamlit
+- biopython
+- matplotlib
+- numpy
+- pandas
+- plotly
+- reportlab
+- scipy
+- openpyxl
+
+## Development Notes
+- Academic styling maintained with professional appearance
+- Removed complex UI elements per user request
+- All analysis triggered by single button click
+- HETATOM detection added for non-standard atoms
+- Bond angle analysis enhanced to show all calculated values
+- Chain-wise sequence export implemented

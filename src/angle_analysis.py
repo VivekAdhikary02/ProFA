@@ -96,7 +96,7 @@ class AngleAnalyzer:
                                 'chain_id': chain_id,
                                 'residue_center': ca_atoms[i + 1]['residue_id'],
                                 'residue_name': ca_atoms[i + 1]['residue_name'],
-                                'angle_degrees': angle,
+                                'angle': angle,  # Raw angle
                                 'complementary_angle': 180.0 - angle  # As in your original function
                             }
                             
@@ -138,6 +138,9 @@ class AngleAnalyzer:
                 # Get smallest angles overall (as in your original function)
                 smallest_angles_indices = np.argsort(complementary_angles)[:10]
                 results['smallest_angles'] = [results['bond_angles'][i] for i in smallest_angles_indices]
+                
+                # Add all angles for complete display
+                results['all_angles'] = results['bond_angles']
             
             logger.info(f"Bond angle analysis completed for {len(all_angles)} angles")
             return results
