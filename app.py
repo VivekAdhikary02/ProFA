@@ -220,6 +220,49 @@ def analysis_submission_section():
         if st.button("🚀 Run Complete Analysis", type="primary", use_container_width=True):
             run_comprehensive_analysis()
 
+def analyze_physicochemical_properties(sequence_analyzer, pdb_data):
+    """Analyze physicochemical properties of sequences"""
+    try:
+        sequences = sequence_analyzer.extract_sequences(pdb_data)
+        
+        if not sequences:
+            return {'error': 'No protein sequences found'}
+        
+        # Combine all sequences for overall analysis
+        combined_sequence = ''.join([seq['sequence'] for seq in sequences])
+        
+        # Analyze composition and properties
+        composition = sequence_analyzer.analyze_composition(combined_sequence)
+        properties = sequence_analyzer.calculate_properties(combined_sequence)
+        
+        # Calculate percentages for composition
+        total_residues = sum(composition.values())
+        composition_percent = {aa: (count/total_residues*100) if total_residues > 0 else 0 
+                             for aa, count in composition.items()}
+        
+        # Get amino acid group percentages
+        hydrophobic_count = sum(composition.get(aa, 0) for aa in 'AILMFWYV')
+        charged_count = sum(composition.get(aa, 0) for aa in 'RKDE')
+        polar_count = sum(composition.get(aa, 0) for aa in 'NQSTYH')
+        
+        group_properties = {
+            'hydrophobic_residues': (hydrophobic_count/total_residues*100) if total_residues > 0 else 0,
+            'charged_residues': (charged_count/total_residues*100) if total_residues > 0 else 0,
+            'polar_residues': (polar_count/total_residues*100) if total_residues > 0 else 0,
+            'molecular_weight': properties.get('molecular_weight', 0),
+            'isoelectric_point': properties.get('isoelectric_point', 0)
+        }
+        
+        return {
+            'amino_acid_composition': composition,
+            'composition_percentages': composition_percent,
+            'properties': {**properties, **group_properties}
+        }
+        
+    except Exception as e:
+        logger.error(f"Physicochemical analysis failed: {str(e)}")
+        return {'error': str(e)}
+
 def run_comprehensive_analysis():
     """Run all required analyses"""
     try:
@@ -252,13 +295,13 @@ def run_comprehensive_analysis():
             
             # 4. Sequence Extraction (keep)
             st.text("Extracting sequence information...")
-            sequence_results = sequence_analyzer.analyze_sequences(st.session_state.pdb_data)
-            results['sequences'] = sequence_results
+            sequence_results = sequence_analyzer.extract_sequences(st.session_state.pdb_data)
+            results['sequences'] = {'sequences': sequence_results}
             progress.progress(80)
             
             # 5. Physicochemical Properties (keep)
             st.text("Analyzing physicochemical properties...")
-            physichem_results = sequence_analyzer.analyze_physicochemical_properties(st.session_state.pdb_data)
+            physichem_results = analyze_physicochemical_properties(sequence_analyzer, st.session_state.pdb_data)
             results['physicochemical'] = physichem_results
             progress.progress(100)
             
