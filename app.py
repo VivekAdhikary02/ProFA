@@ -14,6 +14,7 @@ from src.pdb_analyzer import PDBAnalyzer
 from src.structural_analysis import StructuralAnalyzer
 from src.sequence_analysis import SequenceAnalyzer
 from src.angle_analysis import AngleAnalyzer
+from src.distance_analysis import DistanceAnalyzer
 from src.export_utils import ExportManager
 from src.utils import setup_logging, validate_pdb_file
 
@@ -327,6 +328,7 @@ def run_comprehensive_analysis():
             structural_analyzer = StructuralAnalyzer()
             angle_analyzer = AngleAnalyzer()
             sequence_analyzer = SequenceAnalyzer()
+            distance_analyzer = DistanceAnalyzer()
             
             # 1. Basic Structure Information (keep)
             progress = st.progress(0)
@@ -353,7 +355,13 @@ def run_comprehensive_analysis():
             results['sequences'] = {'sequences': sequence_results}
             progress.progress(80)
             
-            # 5. Physicochemical Properties (keep)
+            # 5. Distance Analysis (new)
+            st.text("Calculating alpha carbon distances...")
+            distance_results = distance_analyzer.calculate_ca_distances(st.session_state.pdb_data)
+            results['distances'] = distance_results
+            progress.progress(85)
+            
+            # 6. Physicochemical Properties (keep)
             st.text("Analyzing physicochemical properties...")
             physichem_results = analyze_physicochemical_properties(sequence_analyzer, st.session_state.pdb_data)
             results['physicochemical'] = physichem_results
@@ -408,7 +416,11 @@ def display_analysis_results():
     if 'sequences' in results:
         display_sequence_analysis(results['sequences'])
     
-    # 5. Physicochemical Properties
+    # 5. Distance Analysis
+    if 'distances' in results:
+        display_distance_analysis(results['distances'])
+    
+    # 6. Physicochemical Properties
     if 'physicochemical' in results:
         display_physicochemical_analysis(results['physicochemical'])
     
@@ -552,6 +564,128 @@ def display_bond_angle_analysis(bond_angles):
             for angle in bond_angles['smallest_angles'][:10]
         ])
         st.dataframe(smallest_df, use_container_width=True)
+
+def display_distance_analysis(distances):
+    """Display alpha carbon distance analysis results"""
+    st.markdown("""
+    <h3 style="color: #1f4e79; font-family: 'Times New Roman', serif; border-bottom: 1px solid #dee2e6; padding-bottom: 10px;">
+        Alpha Carbon Distance Analysis
+    </h3>
+    """, unsafe_allow_html=True)
+    
+    if 'error' in distances:
+        st.error(f"Distance analysis failed: {distances['error']}")
+        return
+    
+    # Overall statistics
+    if distances.get('overall_statistics'):
+        stats = distances['overall_statistics']
+        st.subheader("Overall Distance Statistics")
+        
+        col1, col2, col3, col4 = st.columns(4)
+        with col1:
+            st.metric("Total Distances", stats['count'])
+            st.metric("Mean Distance (Å)", f"{stats['mean']:.2f}")
+        with col2:
+            st.metric("Median Distance (Å)", f"{stats['median']:.2f}")
+            st.metric("Std Deviation (Å)", f"{stats['std']:.2f}")
+        with col3:
+            st.metric("Min Distance (Å)", f"{stats['min']:.2f}")
+            st.metric("Max Distance (Å)", f"{stats['max']:.2f}")
+        with col4:
+            st.metric("Range (Å)", f"{stats['range']:.2f}")
+            st.metric("Q25-Q75 (Å)", f"{stats['q25']:.2f} - {stats['q75']:.2f}")
+    
+    # Chain-wise summary
+    if distances.get('distance_summary'):
+        st.subheader("Distance Summary by Chain")
+        summary_df = pd.DataFrame(distances['distance_summary'])
+        
+        # Format numerical columns
+        for col in ['mean_distance', 'min_distance', 'max_distance', 'std_distance']:
+            if col in summary_df.columns:
+                summary_df[col] = summary_df[col].round(2)
+        
+        st.dataframe(summary_df, use_container_width=True)
+    
+    # Detailed distances with expandable view
+    if distances.get('all_distances'):
+        with st.expander("View All Calculated Distances", expanded=False):
+            all_distances_df = pd.DataFrame(distances['all_distances'])
+            all_distances_df['distance_angstrom'] = all_distances_df['distance_angstrom'].round(3)
+            st.dataframe(all_distances_df, use_container_width=True)
+            
+            # Download button for all distances
+            csv_data = all_distances_df.to_csv(index=False)
+            st.download_button(
+                label="📥 Download All Distances (CSV)",
+                data=csv_data,
+                file_name=f"{st.session_state.structure_id}_ca_distances.csv",
+                mime="text/csv"
+            )
+    
+    # Chain-specific details
+    if distances.get('chain_distances'):
+        st.subheader("Chain-specific Distance Profiles")
+        
+        for chain_id, chain_data in distances['chain_distances'].items():
+            with st.expander(f"Chain {chain_id} - {chain_data['distance_count']} consecutive distances"):
+                
+                # Chain statistics
+                chain_stats = chain_data['statistics']
+                col1, col2, col3 = st.columns(3)
+                with col1:
+                    st.metric("Residue Count", chain_data['residue_count'])
+                    st.metric("Mean Distance (Å)", f"{chain_stats['mean']:.2f}")
+                with col2:
+                    st.metric("Distance Count", chain_data['distance_count'])
+                    st.metric("Std Deviation (Å)", f"{chain_stats['std']:.2f}")
+                with col3:
+                    st.metric("Min Distance (Å)", f"{chain_stats['min']:.2f}")
+                    st.metric("Max Distance (Å)", f"{chain_stats['max']:.2f}")
+                
+                # Distance profile plot
+                if len(chain_data['distances']) > 1:
+                    import plotly.graph_objects as go
+                    
+                    fig = go.Figure()
+                    fig.add_trace(go.Scatter(
+                        x=list(range(1, len(chain_data['distances']) + 1)),
+                        y=chain_data['distances'],
+                        mode='lines+markers',
+                        name=f'Chain {chain_id}',
+                        line=dict(color='#1f4e79', width=2),
+                        marker=dict(size=4)
+                    ))
+                    
+                    fig.update_layout(
+                        title=f"Consecutive Cα-Cα Distances - Chain {chain_id}",
+                        xaxis_title="Residue Position",
+                        yaxis_title="Distance (Å)",
+                        showlegend=False,
+                        height=400
+                    )
+                    
+                    st.plotly_chart(fig, use_container_width=True)
+                
+                # Download individual chain data
+                chain_df = pd.DataFrame([
+                    {
+                        'Residue_From': i + 1,
+                        'Residue_To': i + 2,
+                        'Distance_Angstrom': round(dist, 3)
+                    }
+                    for i, dist in enumerate(chain_data['distances'])
+                ])
+                
+                chain_csv = chain_df.to_csv(index=False)
+                st.download_button(
+                    label=f"📥 Download Chain {chain_id} Distances (CSV)",
+                    data=chain_csv,
+                    file_name=f"{st.session_state.structure_id}_chain_{chain_id}_distances.csv",
+                    mime="text/csv",
+                    key=f"download_distances_{chain_id}"
+                )
 
 def display_sequence_analysis(sequences):
     """Display sequence analysis with chain-wise data and download options"""

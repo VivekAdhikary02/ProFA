@@ -5,6 +5,9 @@ A streamlined Streamlit-based web application for analyzing Protein Data Bank (P
 
 ## Recent Changes
 **Date: 2025-07-25**
+- **Alpha Carbon Distance Analysis**: New comprehensive distance calculator measuring consecutive Cα-Cα distances along protein backbone
+- **Distance Statistics**: Overall and chain-specific statistical analysis including mean, median, range, and quartiles
+- **Distance Visualization**: Interactive plots showing distance profiles for each chain with download options
 - **Enhanced HETATOM Analysis**: Now displays ALL HETATOM records instead of limiting to 50, with comprehensive parsing including coordinates, occupancy, and element information
 - **PDB Format Export**: Added PDB export functionality for both individual chains and HETATOM records
 - **Enhanced HETATOM Display**: Added summary statistics, molecular grouping, and expandable table view for all HETATOM records
@@ -31,8 +34,13 @@ A streamlined Streamlit-based web application for analyzing Protein Data Bank (P
 5. **Sequence Extraction**: Chain-wise sequence extraction with dual export options
    - FASTA format download (individual chains and combined)
    - PDB format download (individual chains with original structure data)
-6. **Physicochemical Properties**: Amino acid composition and properties analysis
-7. **Enhanced HETATOM Analysis**: 
+6. **Alpha Carbon Distance Analysis**: 
+   - Consecutive Cα-Cα distance calculations along protein backbone
+   - Overall and chain-specific statistical analysis
+   - Interactive distance profile plots for each chain
+   - Comprehensive data export options (CSV format)
+7. **Physicochemical Properties**: Amino acid composition and properties analysis
+8. **Enhanced HETATOM Analysis**: 
    - Display of ALL HETATOM records (no 50-record limit)
    - Comprehensive parsing with coordinates, occupancy, element data
    - Summary statistics and molecular grouping
@@ -74,6 +82,7 @@ A streamlined Streamlit-based web application for analyzing Protein Data Bank (P
    - Geometric analysis
    - Bond angle analysis (all angles + smallest 10)
    - Sequence extraction
+   - Alpha carbon distance analysis (consecutive Cα-Cα distances)
    - Physicochemical properties
    - HETATOM detection (if present)
 5. Results displayed in streamlined format with download options

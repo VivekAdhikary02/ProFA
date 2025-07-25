@@ -1,0 +1,232 @@
+"""
+Distance analysis module for calculating alpha carbon distances in protein structures.
+Implements algorithms for consecutive and pairwise distance calculations.
+"""
+
+import numpy as np
+import logging
+from typing import Dict, List, Any, Optional, Tuple
+import pandas as pd
+
+logger = logging.getLogger(__name__)
+
+class DistanceAnalyzer:
+    """Class for performing distance analysis on protein structures"""
+    
+    def __init__(self):
+        """Initialize the distance analyzer"""
+        pass
+    
+    def calculate_ca_distances(self, pdb_data: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Calculate consecutive alpha carbon distances for all chains
+        
+        Args:
+            pdb_data: Parsed PDB structure data
+            
+        Returns:
+            Dictionary containing distance analysis results
+        """
+        
+        try:
+            results = {
+                'chain_distances': {},
+                'overall_statistics': {},
+                'all_distances': [],
+                'distance_summary': []
+            }
+            
+            chains = pdb_data.get('chains', [])
+            all_consecutive_distances = []
+            
+            for chain in chains:
+                if chain.get('chain_type') == 'Protein':
+                    chain_id = chain['chain_id']
+                    
+                    # Get alpha carbon coordinates for this chain
+                    ca_coords = self._extract_ca_coordinates(pdb_data, chain_id)
+                    
+                    if len(ca_coords) < 2:
+                        logger.warning(f"Chain {chain_id} has less than 2 alpha carbons, skipping distance calculation")
+                        continue
+                    
+                    # Calculate consecutive distances
+                    consecutive_distances = self._calculate_consecutive_distances(ca_coords)
+                    
+                    # Store chain-specific results
+                    results['chain_distances'][chain_id] = {
+                        'distances': consecutive_distances,
+                        'statistics': self._calculate_distance_statistics(consecutive_distances),
+                        'residue_count': len(ca_coords),
+                        'distance_count': len(consecutive_distances)
+                    }
+                    
+                    # Add to overall collection
+                    all_consecutive_distances.extend(consecutive_distances)
+                    
+                    # Create detailed distance records
+                    for i, distance in enumerate(consecutive_distances):
+                        results['all_distances'].append({
+                            'chain_id': chain_id,
+                            'residue_from': i + 1,
+                            'residue_to': i + 2,
+                            'distance_angstrom': distance
+                        })
+            
+            # Calculate overall statistics
+            if all_consecutive_distances:
+                results['overall_statistics'] = self._calculate_distance_statistics(all_consecutive_distances)
+                results['total_distances'] = len(all_consecutive_distances)
+                
+                # Create summary by chain
+                for chain_id, chain_data in results['chain_distances'].items():
+                    results['distance_summary'].append({
+                        'chain_id': chain_id,
+                        'residue_count': chain_data['residue_count'],
+                        'distance_count': chain_data['distance_count'],
+                        'mean_distance': chain_data['statistics']['mean'],
+                        'min_distance': chain_data['statistics']['min'],
+                        'max_distance': chain_data['statistics']['max'],
+                        'std_distance': chain_data['statistics']['std']
+                    })
+                
+                logger.info(f"Distance analysis completed for {len(results['chain_distances'])} chains with {len(all_consecutive_distances)} total distances")
+            else:
+                results['error'] = 'No alpha carbon coordinates found for distance calculation'
+                
+            return results
+            
+        except Exception as e:
+            logger.error(f"Distance analysis failed: {str(e)}")
+            return {'error': str(e)}
+    
+    def _extract_ca_coordinates(self, pdb_data: Dict[str, Any], chain_id: str) -> List[Tuple[float, float, float]]:
+        """Extract alpha carbon coordinates for a specific chain"""
+        
+        ca_coords = []
+        
+        # Get coordinates from the atoms list in pdb_data
+        atoms = pdb_data.get('coordinates', {}).get('atoms', [])
+        
+        if not atoms:
+            logger.warning(f"No atoms found in PDB data for coordinate extraction")
+            return ca_coords
+        
+        # Filter for CA atoms in the specific chain
+        ca_atoms = [
+            atom for atom in atoms 
+            if (atom.get('chain_id') == chain_id and 
+                atom.get('atom_name') == 'CA' and
+                atom.get('coordinates') is not None)
+        ]
+        
+        # Sort by residue ID to ensure proper sequence order
+        ca_atoms.sort(key=lambda x: x.get('residue_id', 0))
+        
+        for atom in ca_atoms:
+            try:
+                coords = atom['coordinates']
+                if len(coords) >= 3:
+                    x, y, z = float(coords[0]), float(coords[1]), float(coords[2])
+                    ca_coords.append((x, y, z))
+                else:
+                    logger.warning(f"Invalid coordinate format for chain {chain_id}, residue {atom.get('residue_id', 'unknown')}")
+            except (ValueError, TypeError, IndexError) as e:
+                logger.warning(f"Invalid CA coordinates for chain {chain_id}, residue {atom.get('residue_id', 'unknown')}: {str(e)}")
+                continue
+        
+        logger.info(f"Extracted {len(ca_coords)} CA coordinates for chain {chain_id}")
+        return ca_coords
+    
+    def _calculate_consecutive_distances(self, ca_coords: List[Tuple[float, float, float]]) -> List[float]:
+        """Calculate distances between consecutive alpha carbons"""
+        
+        distances = []
+        
+        for i in range(len(ca_coords) - 1):
+            coord1 = np.array(ca_coords[i])
+            coord2 = np.array(ca_coords[i + 1])
+            
+            # Calculate Euclidean distance
+            distance = np.linalg.norm(coord2 - coord1)
+            distances.append(float(distance))
+        
+        return distances
+    
+    def _calculate_distance_statistics(self, distances: List[float]) -> Dict[str, float]:
+        """Calculate statistical measures for distance data"""
+        
+        if not distances:
+            return {}
+        
+        distances_array = np.array(distances)
+        
+        return {
+            'count': len(distances),
+            'mean': float(np.mean(distances_array)),
+            'median': float(np.median(distances_array)),
+            'std': float(np.std(distances_array)),
+            'min': float(np.min(distances_array)),
+            'max': float(np.max(distances_array)),
+            'q25': float(np.percentile(distances_array, 25)),
+            'q75': float(np.percentile(distances_array, 75)),
+            'range': float(np.max(distances_array) - np.min(distances_array))
+        }
+    
+    def calculate_pairwise_distances(self, pdb_data: Dict[str, Any], chain_id: str = None) -> Dict[str, Any]:
+        """
+        Calculate all pairwise alpha carbon distances (optional feature)
+        
+        Args:
+            pdb_data: Parsed PDB structure data
+            chain_id: Specific chain to analyze (if None, analyzes all chains)
+            
+        Returns:
+            Dictionary containing pairwise distance analysis results
+        """
+        
+        try:
+            results = {
+                'pairwise_distances': {},
+                'distance_matrices': {},
+                'statistics': {}
+            }
+            
+            chains_to_analyze = [chain_id] if chain_id else [chain['chain_id'] for chain in pdb_data.get('chains', []) if chain.get('chain_type') == 'Protein']
+            
+            for target_chain in chains_to_analyze:
+                ca_coords = self._extract_ca_coordinates(pdb_data, target_chain)
+                
+                if len(ca_coords) < 2:
+                    continue
+                
+                # Calculate pairwise distance matrix
+                n_residues = len(ca_coords)
+                distance_matrix = np.zeros((n_residues, n_residues))
+                pairwise_list = []
+                
+                for i in range(n_residues):
+                    for j in range(i + 1, n_residues):
+                        coord1 = np.array(ca_coords[i])
+                        coord2 = np.array(ca_coords[j])
+                        distance = np.linalg.norm(coord2 - coord1)
+                        
+                        distance_matrix[i, j] = distance
+                        distance_matrix[j, i] = distance  # Symmetric matrix
+                        
+                        pairwise_list.append({
+                            'residue_i': i + 1,
+                            'residue_j': j + 1,
+                            'distance': float(distance)
+                        })
+                
+                results['pairwise_distances'][target_chain] = pairwise_list
+                results['distance_matrices'][target_chain] = distance_matrix.tolist()
+                results['statistics'][target_chain] = self._calculate_distance_statistics([d['distance'] for d in pairwise_list])
+            
+            logger.info(f"Pairwise distance analysis completed for chains: {chains_to_analyze}")
+            return results
+            
+        except Exception as e:
+            logger.error(f"Pairwise distance analysis failed: {str(e)}")
+            return {'error': str(e)}
