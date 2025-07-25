@@ -4,6 +4,13 @@
 A streamlined Streamlit-based web application for analyzing Protein Data Bank (PDB) files. The server provides focused analytical capabilities with a simplified interface.
 
 ## Recent Changes
+**Date: 2025-07-25**
+- **Enhanced HETATOM Analysis**: Now displays ALL HETATOM records instead of limiting to 50, with comprehensive parsing including coordinates, occupancy, and element information
+- **PDB Format Export**: Added PDB export functionality for both individual chains and HETATOM records
+- **Enhanced HETATOM Display**: Added summary statistics, molecular grouping, and expandable table view for all HETATOM records
+- **Dual Export Options**: Chain sequences and HETATOMs can now be exported in both FASTA/CSV and PDB formats
+- **Improved Data Storage**: Original PDB content stored in session state to enable accurate PDB format exports
+
 **Date: 2025-07-22**
 - **Major Architecture Simplification**: Removed complex navigation system and sidebar functionality
 - **Streamlined Interface**: Centered file upload on landing page, single submit button for all analyses
@@ -21,9 +28,15 @@ A streamlined Streamlit-based web application for analyzing Protein Data Bank (P
    - All calculated angles display
    - Table of 10 smallest angles
    - Statistical summaries
-5. **Sequence Extraction**: Chain-wise sequence extraction with download options
+5. **Sequence Extraction**: Chain-wise sequence extraction with dual export options
+   - FASTA format download (individual chains and combined)
+   - PDB format download (individual chains with original structure data)
 6. **Physicochemical Properties**: Amino acid composition and properties analysis
-7. **HETATOM Analysis**: Detection and extraction of non-standard atoms
+7. **Enhanced HETATOM Analysis**: 
+   - Display of ALL HETATOM records (no 50-record limit)
+   - Comprehensive parsing with coordinates, occupancy, element data
+   - Summary statistics and molecular grouping
+   - Dual export options: CSV and PDB formats
 
 ## Removed Features
 - Secondary Structure Analysis (DSSP-based)
