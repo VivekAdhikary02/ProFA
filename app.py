@@ -84,10 +84,10 @@ def main():
         font-size: 0.8rem;
     }
     .stMetric {
-        font-size: 0.85rem;
+        font-size: 0.9rem;
     }
     .stMetric > div {
-        font-size: 0.8rem;
+        font-size: 0.85rem;
     }
     .stMarkdown {
         font-size: 0.85rem;
@@ -96,7 +96,7 @@ def main():
         font-size: 0.85rem;
     }
     div[data-testid="metric-container"] {
-        font-size: 0.8rem;
+        font-size: 0.85rem;
     }
     </style>
     """, unsafe_allow_html=True)
@@ -826,7 +826,7 @@ def display_physicochemical_analysis(physichem):
             if 'polar_residues' in props:
                 st.metric("Polar Residues", f"{props['polar_residues']:.1f}%")
             if 'molecular_weight' in props:
-                st.metric("Molecular Weight", f"{props['molecular_weight']:.2f} Da")
+                st.metric("Molecular Weight", f"{props['molecular_weight']/1000:.2f} kDa")
         with col3:
             if 'isoelectric_point' in props:
                 st.metric("Isoelectric Point", f"{props['isoelectric_point']:.2f}")
