@@ -33,13 +33,81 @@ st.set_page_config(
 def main():
     """Main application function"""
     
+    # Custom CSS styling with green palette and reduced font sizes
+    st.markdown("""
+    <style>
+    .main .block-container {
+        padding-top: 1.5rem;
+        padding-bottom: 1.5rem;
+        max-width: 1200px;
+    }
+    .stButton > button {
+        background-color: #2e7d32;
+        color: white;
+        border-radius: 8px;
+        border: none;
+        padding: 0.6rem 1.2rem;
+        font-weight: 600;
+        font-size: 0.9rem;
+        transition: all 0.3s ease;
+    }
+    .stButton > button:hover {
+        background-color: #1b5e20;
+        transform: translateY(-1px);
+    }
+    h1, h2, h3 {
+        font-family: 'Times New Roman', serif;
+        color: #2e7d32;
+        text-align: center;
+        font-size: 1.1rem;
+    }
+    h1 {
+        font-size: 2rem;
+        margin-bottom: 1rem;
+        border-bottom: 3px solid #2e7d32;
+        padding-bottom: 0.5rem;
+    }
+    h2 {
+        font-size: 1.4rem;
+    }
+    .metric-card {
+        background-color: #f1f8e9;
+        padding: 0.8rem;
+        border-radius: 8px;
+        border-left: 4px solid #2e7d32;
+        margin: 0.4rem 0;
+    }
+    .stDataFrame {
+        font-size: 0.8rem;
+    }
+    .stDataFrame table {
+        font-size: 0.8rem;
+    }
+    .stMetric {
+        font-size: 0.85rem;
+    }
+    .stMetric > div {
+        font-size: 0.8rem;
+    }
+    .stMarkdown {
+        font-size: 0.85rem;
+    }
+    .stSelectbox, .stTextInput, .stTextArea {
+        font-size: 0.85rem;
+    }
+    div[data-testid="metric-container"] {
+        font-size: 0.8rem;
+    }
+    </style>
+    """, unsafe_allow_html=True)
+    
     # Header with custom styling
     st.markdown("""
-    <div style="text-align: center; padding: 20px 0; border-bottom: 2px solid #1f4e79; margin-bottom: 30px;">
-        <h1 style="color: #1f4e79; font-family: 'Times New Roman', serif; font-size: 2.5em; margin: 0;">
+    <div style="text-align: center; padding: 15px 0; border-bottom: 2px solid #2e7d32; margin-bottom: 25px;">
+        <h1 style="color: #2e7d32; font-family: 'Times New Roman', serif; font-size: 2.2em; margin: 0;">
             PDB Structure Analysis Server
         </h1>
-        <p style="color: #6c757d; font-size: 1.1em; margin: 10px 0 0 0; font-style: italic;">
+        <p style="color: #6c757d; font-size: 1em; margin: 8px 0 0 0; font-style: italic;">
             Streamlined Protein Analysis Platform
         </p>
     </div>
@@ -74,8 +142,8 @@ def file_upload_section():
     
     with col2:
         st.markdown("""
-        <div style="text-align: center; padding: 40px 20px;">
-            <h2 style="color: #1f4e79; font-family: 'Times New Roman', serif; margin-bottom: 30px;">
+        <div style="text-align: center; padding: 30px 15px;">
+            <h2 style="color: #2e7d32; font-family: 'Times New Roman', serif; margin-bottom: 25px; font-size: 1.6rem;">
                 Upload PDB File for Analysis
             </h2>
         </div>
@@ -445,7 +513,7 @@ def display_analysis_results():
 def display_basic_info(basic_info):
     """Display basic structure information"""
     st.markdown("""
-    <h3 style="color: #1f4e79; font-family: 'Times New Roman', serif; border-bottom: 1px solid #dee2e6; padding-bottom: 10px;">
+    <h3 style="color: #2e7d32; font-family: 'Times New Roman', serif; border-bottom: 1px solid #dee2e6; padding-bottom: 8px; font-size: 1.3rem;">
         Basic Structure Information
     </h3>
     """, unsafe_allow_html=True)
@@ -476,12 +544,13 @@ def display_basic_info(basic_info):
             }
             for chain in basic_info['chain_details']
         ])
+        chain_df.index = chain_df.index + 1  # Start numbering from 1
         st.dataframe(chain_df, use_container_width=True)
 
 def display_geometric_analysis(geometry):
     """Display geometric analysis results"""
     st.markdown("""
-    <h3 style="color: #1f4e79; font-family: 'Times New Roman', serif; border-bottom: 1px solid #dee2e6; padding-bottom: 10px;">
+    <h3 style="color: #2e7d32; font-family: 'Times New Roman', serif; border-bottom: 1px solid #dee2e6; padding-bottom: 8px; font-size: 1.3rem;">
         Geometric Analysis
     </h3>
     """, unsafe_allow_html=True)
@@ -500,7 +569,7 @@ def display_geometric_analysis(geometry):
 def display_bond_angle_analysis(bond_angles):
     """Display bond angle analysis with all angles and smallest 10"""
     st.markdown("""
-    <h3 style="color: #1f4e79; font-family: 'Times New Roman', serif; border-bottom: 1px solid #dee2e6; padding-bottom: 10px;">
+    <h3 style="color: #2e7d32; font-family: 'Times New Roman', serif; border-bottom: 1px solid #dee2e6; padding-bottom: 8px; font-size: 1.3rem;">
         Bond Angle Analysis
     </h3>
     """, unsafe_allow_html=True)
@@ -527,26 +596,30 @@ def display_bond_angle_analysis(bond_angles):
             st.metric("Q25", f"{stats['q25']:.2f}°")
             st.metric("Q75", f"{stats['q75']:.2f}°")
     
-    # Export option for bond angles (simplified)
+    # Display all calculated angles in an expandable section
     if bond_angles.get('all_angles'):
-        st.subheader("Export Options")
-        all_angles_df = pd.DataFrame([
-            {
-                'Chain': angle['chain_id'],
-                'Residue_ID': angle['residue_center'],
-                'Residue_Name': angle['residue_name'],
-                'Bond_Angle_Degrees': round(angle['complementary_angle'], 2)
-            }
-            for angle in bond_angles['all_angles']
-        ])
-        
-        csv_data = all_angles_df.to_csv(index=False)
-        st.download_button(
-            label="📥 Download All Bond Angles (CSV)",
-            data=csv_data,
-            file_name=f"{st.session_state.structure_id}_bond_angles.csv",
-            mime="text/csv"
-        )
+        with st.expander("View All Calculated Bond Angles", expanded=False):
+            all_angles_df = pd.DataFrame([
+                {
+                    'Chain': angle['chain_id'],
+                    'Residue ID': angle['residue_center'],
+                    'Residue Name': angle['residue_name'],
+                    'Bond Angle (°)': f"{angle['complementary_angle']:.2f}",
+                    'Raw Angle (°)': f"{angle['angle']:.2f}"
+                }
+                for angle in bond_angles['all_angles']
+            ])
+            all_angles_df.index = all_angles_df.index + 1  # Start numbering from 1
+            st.dataframe(all_angles_df, use_container_width=True)
+            
+            # Download button for all angles
+            csv_data = all_angles_df.to_csv(index=False)
+            st.download_button(
+                label="📥 Download All Bond Angles (CSV)",
+                data=csv_data,
+                file_name=f"{st.session_state.structure_id}_bond_angles.csv",
+                mime="text/csv"
+            )
     
     # Display smallest 10 angles
     if bond_angles.get('smallest_angles'):
@@ -560,12 +633,13 @@ def display_bond_angle_analysis(bond_angles):
             }
             for angle in bond_angles['smallest_angles'][:10]
         ])
+        smallest_df.index = smallest_df.index + 1  # Start numbering from 1
         st.dataframe(smallest_df, use_container_width=True)
 
 def display_distance_analysis(distances):
     """Display alpha carbon distance analysis results"""
     st.markdown("""
-    <h3 style="color: #1f4e79; font-family: 'Times New Roman', serif; border-bottom: 1px solid #dee2e6; padding-bottom: 10px;">
+    <h3 style="color: #2e7d32; font-family: 'Times New Roman', serif; border-bottom: 1px solid #dee2e6; padding-bottom: 8px; font-size: 1.3rem;">
         Alpha Carbon Pairwise Distance Analysis
     </h3>
     """, unsafe_allow_html=True)
@@ -603,6 +677,7 @@ def display_distance_analysis(distances):
             if col in summary_df.columns:
                 summary_df[col] = summary_df[col].round(2)
         
+        summary_df.index = summary_df.index + 1  # Start numbering from 1
         st.dataframe(summary_df, use_container_width=True)
     
     # Download all distances (simplified)
@@ -652,7 +727,7 @@ def display_distance_analysis(distances):
 def display_sequence_analysis(sequences):
     """Display sequence analysis with chain-wise data and download options"""
     st.markdown("""
-    <h3 style="color: #1f4e79; font-family: 'Times New Roman', serif; border-bottom: 1px solid #dee2e6; padding-bottom: 10px;">
+    <h3 style="color: #2e7d32; font-family: 'Times New Roman', serif; border-bottom: 1px solid #dee2e6; padding-bottom: 8px; font-size: 1.3rem;">
         Sequence Analysis
     </h3>
     """, unsafe_allow_html=True)
@@ -714,7 +789,7 @@ def display_sequence_analysis(sequences):
 def display_physicochemical_analysis(physichem):
     """Display physicochemical properties analysis"""
     st.markdown("""
-    <h3 style="color: #1f4e79; font-family: 'Times New Roman', serif; border-bottom: 1px solid #dee2e6; padding-bottom: 10px;">
+    <h3 style="color: #2e7d32; font-family: 'Times New Roman', serif; border-bottom: 1px solid #dee2e6; padding-bottom: 8px; font-size: 1.3rem;">
         Physicochemical Properties
     </h3>
     """, unsafe_allow_html=True)
@@ -759,7 +834,7 @@ def display_physicochemical_analysis(physichem):
 def display_hetatom_analysis():
     """Display HETATOM analysis if present"""
     st.markdown("""
-    <h3 style="color: #1f4e79; font-family: 'Times New Roman', serif; border-bottom: 1px solid #dee2e6; padding-bottom: 10px;">
+    <h3 style="color: #2e7d32; font-family: 'Times New Roman', serif; border-bottom: 1px solid #dee2e6; padding-bottom: 8px; font-size: 1.3rem;">
         HETATOM Analysis
     </h3>
     """, unsafe_allow_html=True)
@@ -786,6 +861,7 @@ def display_hetatom_analysis():
         
         # Display table with expandable view
         with st.expander("View All HETATOM Records", expanded=True):
+            hetatm_df.index = hetatm_df.index + 1  # Start numbering from 1
             st.dataframe(hetatm_df, use_container_width=True)
         
         # Group by residue name for better organization
@@ -793,6 +869,7 @@ def display_hetatom_analysis():
         residue_groups = residue_groups.sort_values('atom_count', ascending=False)
         
         st.subheader("HETATOM Summary by Molecule Type")
+        residue_groups.index = residue_groups.index + 1  # Start numbering from 1
         st.dataframe(residue_groups, use_container_width=True)
         
         # Export options
