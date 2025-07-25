@@ -42,39 +42,41 @@ def main():
         max-width: 1200px;
     }
     .stButton > button {
-        background-color: #2e7d32;
+        background-color: #000000;
         color: white;
-        border-radius: 8px;
-        border: none;
+        border-radius: 4px;
+        border: 2px solid #000000;
         padding: 0.6rem 1.2rem;
         font-weight: 600;
         font-size: 0.9rem;
+        font-family: 'Courier New', monospace;
         transition: all 0.3s ease;
     }
     .stButton > button:hover {
-        background-color: #1b5e20;
+        background-color: #333333;
         transform: translateY(-1px);
     }
     h1, h2, h3 {
-        font-family: 'Times New Roman', serif;
-        color: #2e7d32;
+        font-family: 'Courier New', monospace;
+        color: #000000;
         text-align: center;
         font-size: 1.1rem;
+        font-weight: bold;
     }
     h1 {
         font-size: 2rem;
         margin-bottom: 1rem;
-        border-bottom: 3px solid #2e7d32;
+        border-bottom: 3px solid #000000;
         padding-bottom: 0.5rem;
     }
     h2 {
         font-size: 1.4rem;
     }
     .metric-card {
-        background-color: #f1f8e9;
+        background-color: #f8f8f8;
         padding: 0.8rem;
-        border-radius: 8px;
-        border-left: 4px solid #2e7d32;
+        border-radius: 4px;
+        border-left: 4px solid #000000;
         margin: 0.4rem 0;
     }
     .stDataFrame {
@@ -94,20 +96,25 @@ def main():
     }
     .stSelectbox, .stTextInput, .stTextArea {
         font-size: 0.85rem;
+        font-family: 'Courier New', monospace;
     }
     div[data-testid="metric-container"] {
         font-size: 0.85rem;
+        font-family: 'Courier New', monospace;
+    }
+    .stMarkdown, .stText {
+        font-family: 'Courier New', monospace;
     }
     </style>
     """, unsafe_allow_html=True)
     
     # Header with custom styling
     st.markdown("""
-    <div style="text-align: center; padding: 15px 0; border-bottom: 2px solid #2e7d32; margin-bottom: 25px;">
-        <h1 style="color: #2e7d32; font-family: 'Times New Roman', serif; font-size: 2.2em; margin: 0;">
+    <div style="text-align: center; padding: 15px 0; border-bottom: 2px solid #000000; margin-bottom: 25px;">
+        <h1 style="color: #000000; font-family: 'Courier New', monospace; font-size: 2.2em; margin: 0; font-weight: bold;">
             PDB Structure Analysis Server
         </h1>
-        <p style="color: #6c757d; font-size: 1em; margin: 8px 0 0 0; font-style: italic;">
+        <p style="color: #666666; font-size: 1em; margin: 8px 0 0 0; font-family: 'Courier New', monospace;">
             Streamlined Protein Analysis Platform
         </p>
     </div>
@@ -143,7 +150,7 @@ def file_upload_section():
     with col2:
         st.markdown("""
         <div style="text-align: center; padding: 30px 15px;">
-            <h2 style="color: #2e7d32; font-family: 'Times New Roman', serif; margin-bottom: 25px; font-size: 1.6rem;">
+            <h2 style="color: #000000; font-family: 'Courier New', monospace; margin-bottom: 25px; font-size: 1.6rem; font-weight: bold;">
                 Upload PDB File for Analysis
             </h2>
         </div>
@@ -165,7 +172,7 @@ def file_upload_section():
                     validation_result = validate_pdb_file(file_content)
                 
                 if validation_result['valid']:
-                    st.success("✅ PDB file successfully validated!")
+                    st.success("PDB file successfully validated!")
                     
                     # Initialize analyzer
                     analyzer = PDBAnalyzer()
@@ -214,10 +221,10 @@ def file_upload_section():
                         # Check for HETATOM records
                         hetatm_info = check_hetatoms(file_content)
                         if hetatm_info['has_hetatoms']:
-                            st.info(f"💎 HETATM records detected: {hetatm_info['count']} non-standard atoms found")
+                            st.info(f"HETATM records detected: {hetatm_info['count']} non-standard atoms found")
                             st.session_state.hetatm_data = hetatm_info
                         else:
-                            st.info("📝 No HETATM records found - standard protein structure")
+                            st.info("No HETATM records found - standard protein structure")
                             st.session_state.hetatm_data = None
                         
                         # Log successful upload
@@ -225,15 +232,15 @@ def file_upload_section():
                         st.rerun()
                         
                     else:
-                        st.error("❌ Failed to parse PDB file. Please check file format.")
+                        st.error("Failed to parse PDB file. Please check file format.")
                         
                 else:
-                    st.error("❌ PDB file validation failed:")
+                    st.error("PDB file validation failed:")
                     for error in validation_result['errors']:
                         st.error(f"• {error}")
                         
             except Exception as e:
-                st.error(f"❌ Error processing file: {str(e)}")
+                st.error(f"Error processing file: {str(e)}")
                 logger.error(f"File processing error: {str(e)}")
 
 def check_hetatoms(pdb_content):
@@ -513,7 +520,7 @@ def display_analysis_results():
 def display_basic_info(basic_info):
     """Display basic structure information"""
     st.markdown("""
-    <h3 style="color: #2e7d32; font-family: 'Times New Roman', serif; border-bottom: 1px solid #dee2e6; padding-bottom: 8px; font-size: 1.3rem;">
+    <h3 style="color: #000000; font-family: 'Courier New', monospace; border-bottom: 1px solid #000000; padding-bottom: 8px; font-size: 1.3rem; font-weight: bold;">
         Basic Structure Information
     </h3>
     """, unsafe_allow_html=True)
@@ -550,7 +557,7 @@ def display_basic_info(basic_info):
 def display_geometric_analysis(geometry):
     """Display geometric analysis results"""
     st.markdown("""
-    <h3 style="color: #2e7d32; font-family: 'Times New Roman', serif; border-bottom: 1px solid #dee2e6; padding-bottom: 8px; font-size: 1.3rem;">
+    <h3 style="color: #000000; font-family: 'Courier New', monospace; border-bottom: 1px solid #000000; padding-bottom: 8px; font-size: 1.3rem; font-weight: bold;">
         Geometric Analysis
     </h3>
     """, unsafe_allow_html=True)
@@ -569,7 +576,7 @@ def display_geometric_analysis(geometry):
 def display_bond_angle_analysis(bond_angles):
     """Display bond angle analysis with all angles and smallest 10"""
     st.markdown("""
-    <h3 style="color: #2e7d32; font-family: 'Times New Roman', serif; border-bottom: 1px solid #dee2e6; padding-bottom: 8px; font-size: 1.3rem;">
+    <h3 style="color: #000000; font-family: 'Courier New', monospace; border-bottom: 1px solid #000000; padding-bottom: 8px; font-size: 1.3rem; font-weight: bold;">
         Bond Angle Analysis
     </h3>
     """, unsafe_allow_html=True)
@@ -615,7 +622,7 @@ def display_bond_angle_analysis(bond_angles):
             # Download button for all angles
             csv_data = all_angles_df.to_csv(index=False)
             st.download_button(
-                label="📥 Download All Bond Angles (CSV)",
+                label="Download All Bond Angles (CSV)",
                 data=csv_data,
                 file_name=f"{st.session_state.structure_id}_bond_angles.csv",
                 mime="text/csv"
@@ -639,7 +646,7 @@ def display_bond_angle_analysis(bond_angles):
 def display_distance_analysis(distances):
     """Display alpha carbon distance analysis results"""
     st.markdown("""
-    <h3 style="color: #2e7d32; font-family: 'Times New Roman', serif; border-bottom: 1px solid #dee2e6; padding-bottom: 8px; font-size: 1.3rem;">
+    <h3 style="color: #000000; font-family: 'Courier New', monospace; border-bottom: 1px solid #000000; padding-bottom: 8px; font-size: 1.3rem; font-weight: bold;">
         Alpha Carbon Pairwise Distance Analysis
     </h3>
     """, unsafe_allow_html=True)
@@ -667,6 +674,29 @@ def display_distance_analysis(distances):
             st.metric("Range (Å)", f"{stats['range']:.2f}")
             st.metric("Q25-Q75 (Å)", f"{stats['q25']:.2f} - {stats['q75']:.2f}")
     
+    # Display distance calculation results in table format
+    if distances.get('all_distances'):
+        st.subheader("Distance Calculation Results")
+        
+        # Create a sample table showing first 10 distances from each chain
+        sample_distances = []
+        for chain_id, chain_data in distances.get('chain_distances', {}).items():
+            chain_distances = chain_data.get('distances', [])[:10]  # First 10 distances per chain
+            for dist in chain_distances:
+                sample_distances.append({
+                    'Chain': chain_id,
+                    'Residue 1': dist['residue_1'],
+                    'Residue 2': dist['residue_2'],
+                    'Distance (Å)': f"{dist['distance_angstrom']:.3f}"
+                })
+        
+        if sample_distances:
+            sample_df = pd.DataFrame(sample_distances)
+            sample_df.index = sample_df.index + 1  # Start numbering from 1
+            st.dataframe(sample_df, use_container_width=True)
+            
+            st.info(f"Showing first 10 distances per chain. Total distances calculated: {len(distances['all_distances'])}")
+    
     # Chain-wise summary
     if distances.get('distance_summary'):
         st.subheader("Distance Summary by Chain")
@@ -688,7 +718,7 @@ def display_distance_analysis(distances):
         
         csv_data = all_distances_df.to_csv(index=False)
         st.download_button(
-            label="📥 Download All Pairwise Distances (CSV)",
+            label="Download All Pairwise Distances (CSV)",
             data=csv_data,
             file_name=f"{st.session_state.structure_id}_all_pairwise_distances.csv",
             mime="text/csv"
@@ -717,7 +747,7 @@ def display_distance_analysis(distances):
                 chain_distances_df = pd.DataFrame(chain_data['distances'])
                 chain_csv = chain_distances_df.to_csv(index=False)
                 st.download_button(
-                    label=f"📥 Download Chain {chain_id} Pairwise Distances (CSV)",
+                    label=f"Download Chain {chain_id} Pairwise Distances (CSV)",
                     data=chain_csv,
                     file_name=f"{st.session_state.structure_id}_chain_{chain_id}_pairwise_distances.csv",
                     mime="text/csv",
@@ -727,7 +757,7 @@ def display_distance_analysis(distances):
 def display_sequence_analysis(sequences):
     """Display sequence analysis with chain-wise data and download options"""
     st.markdown("""
-    <h3 style="color: #2e7d32; font-family: 'Times New Roman', serif; border-bottom: 1px solid #dee2e6; padding-bottom: 8px; font-size: 1.3rem;">
+    <h3 style="color: #000000; font-family: 'Courier New', monospace; border-bottom: 1px solid #000000; padding-bottom: 8px; font-size: 1.3rem; font-weight: bold;">
         Sequence Analysis
     </h3>
     """, unsafe_allow_html=True)
@@ -756,7 +786,7 @@ def display_sequence_analysis(sequences):
                 col1, col2 = st.columns(2)
                 with col1:
                     st.download_button(
-                        label=f"📥 Download Chain {chain_id} (FASTA)",
+                        label=f"Download Chain {chain_id} (FASTA)",
                         data=f">Chain_{chain_id}_{st.session_state.structure_id}\n{sequence}",
                         file_name=f"{st.session_state.structure_id}_chain_{chain_id}.fasta",
                         mime="text/plain",
@@ -767,7 +797,7 @@ def display_sequence_analysis(sequences):
                     if hasattr(st.session_state, 'original_pdb_content'):
                         chain_pdb_data = generate_chain_pdb(seq_data, st.session_state.original_pdb_content)
                         st.download_button(
-                            label=f"📥 Download Chain {chain_id} (PDB)",
+                            label=f"Download Chain {chain_id} (PDB)",
                             data=chain_pdb_data,
                             file_name=f"{st.session_state.structure_id}_chain_{chain_id}.pdb",
                             mime="text/plain",
@@ -780,7 +810,7 @@ def display_sequence_analysis(sequences):
             all_sequences += f">Chain_{seq_data['chain_id']}_{st.session_state.structure_id}\n{seq_data['sequence']}\n"
         
         st.download_button(
-            label="📥 Download All Sequences (FASTA)",
+            label="Download All Sequences (FASTA)",
             data=all_sequences,
             file_name=f"{st.session_state.structure_id}_all_sequences.fasta",
             mime="text/plain"
@@ -789,7 +819,7 @@ def display_sequence_analysis(sequences):
 def display_physicochemical_analysis(physichem):
     """Display physicochemical properties analysis"""
     st.markdown("""
-    <h3 style="color: #2e7d32; font-family: 'Times New Roman', serif; border-bottom: 1px solid #dee2e6; padding-bottom: 8px; font-size: 1.3rem;">
+    <h3 style="color: #000000; font-family: 'Courier New', monospace; border-bottom: 1px solid #000000; padding-bottom: 8px; font-size: 1.3rem; font-weight: bold;">
         Physicochemical Properties
     </h3>
     """, unsafe_allow_html=True)
@@ -834,14 +864,14 @@ def display_physicochemical_analysis(physichem):
 def display_hetatom_analysis():
     """Display HETATOM analysis if present"""
     st.markdown("""
-    <h3 style="color: #2e7d32; font-family: 'Times New Roman', serif; border-bottom: 1px solid #dee2e6; padding-bottom: 8px; font-size: 1.3rem;">
+    <h3 style="color: #000000; font-family: 'Courier New', monospace; border-bottom: 1px solid #000000; padding-bottom: 8px; font-size: 1.3rem; font-weight: bold;">
         HETATOM Analysis
     </h3>
     """, unsafe_allow_html=True)
     
     hetatm_data = st.session_state.hetatm_data
     
-    st.info(f"💎 {hetatm_data['count']} HETATOM records detected")
+    st.info(f"{hetatm_data['count']} HETATOM records detected")
     
     if hetatm_data['records']:
         st.subheader("All HETATOM Records")
@@ -880,7 +910,7 @@ def display_hetatom_analysis():
             # CSV Export
             hetatm_csv = hetatm_df.to_csv(index=False)
             st.download_button(
-                label="📥 Download as CSV",
+                label="Download as CSV",
                 data=hetatm_csv,
                 file_name=f"{st.session_state.structure_id}_hetatoms.csv",
                 mime="text/csv"
@@ -890,7 +920,7 @@ def display_hetatom_analysis():
             # PDB Export
             hetatm_pdb = generate_hetatom_pdb(hetatm_data['raw_lines'])
             st.download_button(
-                label="📥 Download as PDB",
+                label="Download as PDB",
                 data=hetatm_pdb,
                 file_name=f"{st.session_state.structure_id}_hetatoms.pdb",
                 mime="text/plain"
