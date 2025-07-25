@@ -674,29 +674,6 @@ def display_distance_analysis(distances):
             st.metric("Range (Å)", f"{stats['range']:.2f}")
             st.metric("Q25-Q75 (Å)", f"{stats['q25']:.2f} - {stats['q75']:.2f}")
     
-    # Display distance calculation results in table format
-    if distances.get('all_distances'):
-        st.subheader("Distance Calculation Results")
-        
-        # Create a sample table showing first 10 distances from each chain
-        sample_distances = []
-        for chain_id, chain_data in distances.get('chain_distances', {}).items():
-            chain_distances = chain_data.get('distances', [])[:10]  # First 10 distances per chain
-            for dist in chain_distances:
-                sample_distances.append({
-                    'Chain': chain_id,
-                    'Residue 1': dist['residue_1'],
-                    'Residue 2': dist['residue_2'],
-                    'Distance (Å)': f"{dist['distance_angstrom']:.3f}"
-                })
-        
-        if sample_distances:
-            sample_df = pd.DataFrame(sample_distances)
-            sample_df.index = sample_df.index + 1  # Start numbering from 1
-            st.dataframe(sample_df, use_container_width=True)
-            
-            st.info(f"Showing first 10 distances per chain. Total distances calculated: {len(distances['all_distances'])}")
-    
     # Chain-wise summary
     if distances.get('distance_summary'):
         st.subheader("Distance Summary by Chain")
