@@ -81,18 +81,23 @@ def main():
     }
     .stDataFrame {
         font-size: 0.8rem;
+        font-family: 'Courier New', monospace;
     }
     .stDataFrame table {
         font-size: 0.8rem;
+        font-family: 'Courier New', monospace;
     }
     .stMetric {
         font-size: 0.9rem;
+        font-family: 'Courier New', monospace;
     }
     .stMetric > div {
         font-size: 0.85rem;
+        font-family: 'Courier New', monospace;
     }
     .stMarkdown {
         font-size: 0.85rem;
+        font-family: 'Courier New', monospace;
     }
     .stSelectbox, .stTextInput, .stTextArea {
         font-size: 0.85rem;
@@ -104,6 +109,27 @@ def main():
     }
     .stMarkdown, .stText {
         font-family: 'Courier New', monospace;
+    }
+    .stInfo, .stSuccess, .stWarning, .stError {
+        font-family: 'Courier New', monospace;
+    }
+    .stSpinner > div {
+        font-family: 'Courier New', monospace;
+    }
+    .stProgress {
+        font-family: 'Courier New', monospace;
+    }
+    .stExpander {
+        font-family: 'Courier New', monospace;
+    }
+    .stDownloadButton {
+        font-family: 'Courier New', monospace;
+    }
+    div[data-testid="stSidebar"] {
+        font-family: 'Courier New', monospace;
+    }
+    * {
+        font-family: 'Courier New', monospace !important;
     }
     </style>
     """, unsafe_allow_html=True)
@@ -324,10 +350,10 @@ def analysis_submission_section():
     
     st.markdown("""
     <div style="text-align: center; padding: 20px 0;">
-        <h3 style="color: #1f4e79; font-family: 'Times New Roman', serif;">
+        <h3 style="color: #000000; font-family: 'Courier New', monospace; font-weight: bold;">
             Structure Successfully Loaded
         </h3>
-        <p style="color: #6c757d;">Click the button below to perform comprehensive analysis</p>
+        <p style="color: #666666; font-family: 'Courier New', monospace;">Click the button below to perform comprehensive analysis</p>
     </div>
     """, unsafe_allow_html=True)
     
@@ -342,12 +368,12 @@ def analysis_submission_section():
     
     # HETATOM information
     if hasattr(st.session_state, 'hetatm_data') and st.session_state.hetatm_data:
-        st.info(f"💎 HETATM records detected: {st.session_state.hetatm_data['count']} non-standard atoms")
+        st.info(f"HETATM records detected: {st.session_state.hetatm_data['count']} non-standard atoms")
     
     # Center the submit button
     col1, col2, col3 = st.columns([1, 1, 1])
     with col2:
-        if st.button("🚀 Run Complete Analysis", type="primary", use_container_width=True):
+        if st.button("Run Complete Analysis", type="primary", use_container_width=True):
             run_comprehensive_analysis()
 
 def analyze_physicochemical_properties(sequence_analyzer, pdb_data):
