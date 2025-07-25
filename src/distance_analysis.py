@@ -19,13 +19,13 @@ class DistanceAnalyzer:
     
     def calculate_ca_distances(self, pdb_data: Dict[str, Any]) -> Dict[str, Any]:
         """
-        Calculate consecutive alpha carbon distances for all chains
+        Calculate all pairwise alpha carbon distances for all chains
         
         Args:
             pdb_data: Parsed PDB structure data
             
         Returns:
-            Dictionary containing distance analysis results
+            Dictionary containing pairwise distance analysis results
         """
         
         try:
@@ -50,28 +50,25 @@ class DistanceAnalyzer:
                         logger.warning(f"Chain {chain_id} has less than 2 alpha carbons, skipping distance calculation")
                         continue
                     
-                    # Calculate consecutive distances
-                    consecutive_distances = self._calculate_consecutive_distances(ca_coords)
+                    # Calculate all pairwise distances
+                    pairwise_distances = self._calculate_pairwise_distances(ca_coords)
+                    distance_values = [d['distance_angstrom'] for d in pairwise_distances]
                     
                     # Store chain-specific results
                     results['chain_distances'][chain_id] = {
-                        'distances': consecutive_distances,
-                        'statistics': self._calculate_distance_statistics(consecutive_distances),
+                        'distances': pairwise_distances,
+                        'statistics': self._calculate_distance_statistics(distance_values),
                         'residue_count': len(ca_coords),
-                        'distance_count': len(consecutive_distances)
+                        'distance_count': len(pairwise_distances)
                     }
                     
                     # Add to overall collection
-                    all_consecutive_distances.extend(consecutive_distances)
+                    all_consecutive_distances.extend(distance_values)
                     
-                    # Create detailed distance records
-                    for i, distance in enumerate(consecutive_distances):
-                        results['all_distances'].append({
-                            'chain_id': chain_id,
-                            'residue_from': i + 1,
-                            'residue_to': i + 2,
-                            'distance_angstrom': distance
-                        })
+                    # Create detailed distance records with chain info
+                    for dist_record in pairwise_distances:
+                        dist_record['chain_id'] = chain_id
+                        results['all_distances'].append(dist_record)
             
             # Calculate overall statistics
             if all_consecutive_distances:
@@ -90,7 +87,7 @@ class DistanceAnalyzer:
                         'std_distance': chain_data['statistics']['std']
                     })
                 
-                logger.info(f"Distance analysis completed for {len(results['chain_distances'])} chains with {len(all_consecutive_distances)} total distances")
+                logger.info(f"Pairwise distance analysis completed for {len(results['chain_distances'])} chains with {len(all_consecutive_distances)} total distances")
             else:
                 results['error'] = 'No alpha carbon coordinates found for distance calculation'
                 
@@ -138,20 +135,27 @@ class DistanceAnalyzer:
         logger.info(f"Extracted {len(ca_coords)} CA coordinates for chain {chain_id}")
         return ca_coords
     
-    def _calculate_consecutive_distances(self, ca_coords: List[Tuple[float, float, float]]) -> List[float]:
-        """Calculate distances between consecutive alpha carbons"""
+    def _calculate_pairwise_distances(self, ca_coords: List[Tuple[float, float, float]]) -> List[Dict[str, Any]]:
+        """Calculate all pairwise distances between alpha carbons"""
         
-        distances = []
+        distance_data = []
         
-        for i in range(len(ca_coords) - 1):
-            coord1 = np.array(ca_coords[i])
-            coord2 = np.array(ca_coords[i + 1])
-            
-            # Calculate Euclidean distance
-            distance = np.linalg.norm(coord2 - coord1)
-            distances.append(float(distance))
+        # Calculate all pairwise distances (i to j where j > i)
+        for i in range(len(ca_coords)):
+            for j in range(i + 1, len(ca_coords)):
+                coord1 = np.array(ca_coords[i])
+                coord2 = np.array(ca_coords[j])
+                
+                # Calculate Euclidean distance
+                distance = np.linalg.norm(coord2 - coord1)
+                
+                distance_data.append({
+                    'from_residue': i + 1,
+                    'to_residue': j + 1,
+                    'distance_angstrom': float(distance)
+                })
         
-        return distances
+        return distance_data
     
     def _calculate_distance_statistics(self, distances: List[float]) -> Dict[str, float]:
         """Calculate statistical measures for distance data"""

@@ -527,29 +527,26 @@ def display_bond_angle_analysis(bond_angles):
             st.metric("Q25", f"{stats['q25']:.2f}°")
             st.metric("Q75", f"{stats['q75']:.2f}°")
     
-    # Display all calculated angles in an expandable section
+    # Export option for bond angles (simplified)
     if bond_angles.get('all_angles'):
-        with st.expander("View All Calculated Bond Angles", expanded=False):
-            all_angles_df = pd.DataFrame([
-                {
-                    'Chain': angle['chain_id'],
-                    'Residue ID': angle['residue_center'],
-                    'Residue Name': angle['residue_name'],
-                    'Bond Angle (°)': f"{angle['complementary_angle']:.2f}",
-                    'Raw Angle (°)': f"{angle['angle']:.2f}"
-                }
-                for angle in bond_angles['all_angles']
-            ])
-            st.dataframe(all_angles_df, use_container_width=True)
-            
-            # Download button for all angles
-            csv_data = all_angles_df.to_csv(index=False)
-            st.download_button(
-                label="📥 Download All Bond Angles (CSV)",
-                data=csv_data,
-                file_name=f"{st.session_state.structure_id}_bond_angles.csv",
-                mime="text/csv"
-            )
+        st.subheader("Export Options")
+        all_angles_df = pd.DataFrame([
+            {
+                'Chain': angle['chain_id'],
+                'Residue_ID': angle['residue_center'],
+                'Residue_Name': angle['residue_name'],
+                'Bond_Angle_Degrees': round(angle['complementary_angle'], 2)
+            }
+            for angle in bond_angles['all_angles']
+        ])
+        
+        csv_data = all_angles_df.to_csv(index=False)
+        st.download_button(
+            label="📥 Download All Bond Angles (CSV)",
+            data=csv_data,
+            file_name=f"{st.session_state.structure_id}_bond_angles.csv",
+            mime="text/csv"
+        )
     
     # Display smallest 10 angles
     if bond_angles.get('smallest_angles'):
@@ -569,7 +566,7 @@ def display_distance_analysis(distances):
     """Display alpha carbon distance analysis results"""
     st.markdown("""
     <h3 style="color: #1f4e79; font-family: 'Times New Roman', serif; border-bottom: 1px solid #dee2e6; padding-bottom: 10px;">
-        Alpha Carbon Distance Analysis
+        Alpha Carbon Pairwise Distance Analysis
     </h3>
     """, unsafe_allow_html=True)
     
@@ -608,81 +605,46 @@ def display_distance_analysis(distances):
         
         st.dataframe(summary_df, use_container_width=True)
     
-    # Detailed distances with expandable view
+    # Download all distances (simplified)
     if distances.get('all_distances'):
-        with st.expander("View All Calculated Distances", expanded=False):
-            all_distances_df = pd.DataFrame(distances['all_distances'])
-            all_distances_df['distance_angstrom'] = all_distances_df['distance_angstrom'].round(3)
-            st.dataframe(all_distances_df, use_container_width=True)
-            
-            # Download button for all distances
-            csv_data = all_distances_df.to_csv(index=False)
-            st.download_button(
-                label="📥 Download All Distances (CSV)",
-                data=csv_data,
-                file_name=f"{st.session_state.structure_id}_ca_distances.csv",
-                mime="text/csv"
-            )
+        st.subheader("Export Options")
+        all_distances_df = pd.DataFrame(distances['all_distances'])
+        all_distances_df['distance_angstrom'] = all_distances_df['distance_angstrom'].round(3)
+        
+        csv_data = all_distances_df.to_csv(index=False)
+        st.download_button(
+            label="📥 Download All Pairwise Distances (CSV)",
+            data=csv_data,
+            file_name=f"{st.session_state.structure_id}_all_pairwise_distances.csv",
+            mime="text/csv"
+        )
     
-    # Chain-specific details
+    # Chain-specific details (simplified)
     if distances.get('chain_distances'):
-        st.subheader("Chain-specific Distance Profiles")
+        st.subheader("Chain-specific Distance Analysis")
         
         for chain_id, chain_data in distances['chain_distances'].items():
-            with st.expander(f"Chain {chain_id} - {chain_data['distance_count']} consecutive distances"):
+            with st.expander(f"Chain {chain_id} - {chain_data['distance_count']} pairwise distances"):
                 
-                # Chain statistics
+                # Simplified chain statistics
                 chain_stats = chain_data['statistics']
-                col1, col2, col3 = st.columns(3)
+                col1, col2 = st.columns(2)
                 with col1:
                     st.metric("Residue Count", chain_data['residue_count'])
                     st.metric("Mean Distance (Å)", f"{chain_stats['mean']:.2f}")
-                with col2:
                     st.metric("Distance Count", chain_data['distance_count'])
-                    st.metric("Std Deviation (Å)", f"{chain_stats['std']:.2f}")
-                with col3:
+                with col2:
                     st.metric("Min Distance (Å)", f"{chain_stats['min']:.2f}")
                     st.metric("Max Distance (Å)", f"{chain_stats['max']:.2f}")
+                    st.metric("Std Deviation (Å)", f"{chain_stats['std']:.2f}")
                 
-                # Distance profile plot
-                if len(chain_data['distances']) > 1:
-                    import plotly.graph_objects as go
-                    
-                    fig = go.Figure()
-                    fig.add_trace(go.Scatter(
-                        x=list(range(1, len(chain_data['distances']) + 1)),
-                        y=chain_data['distances'],
-                        mode='lines+markers',
-                        name=f'Chain {chain_id}',
-                        line=dict(color='#1f4e79', width=2),
-                        marker=dict(size=4)
-                    ))
-                    
-                    fig.update_layout(
-                        title=f"Consecutive Cα-Cα Distances - Chain {chain_id}",
-                        xaxis_title="Residue Position",
-                        yaxis_title="Distance (Å)",
-                        showlegend=False,
-                        height=400
-                    )
-                    
-                    st.plotly_chart(fig, use_container_width=True)
-                
-                # Download individual chain data
-                chain_df = pd.DataFrame([
-                    {
-                        'Residue_From': i + 1,
-                        'Residue_To': i + 2,
-                        'Distance_Angstrom': round(dist, 3)
-                    }
-                    for i, dist in enumerate(chain_data['distances'])
-                ])
-                
-                chain_csv = chain_df.to_csv(index=False)
+                # Download individual chain data (simplified structure)
+                chain_distances_df = pd.DataFrame(chain_data['distances'])
+                chain_csv = chain_distances_df.to_csv(index=False)
                 st.download_button(
-                    label=f"📥 Download Chain {chain_id} Distances (CSV)",
+                    label=f"📥 Download Chain {chain_id} Pairwise Distances (CSV)",
                     data=chain_csv,
-                    file_name=f"{st.session_state.structure_id}_chain_{chain_id}_distances.csv",
+                    file_name=f"{st.session_state.structure_id}_chain_{chain_id}_pairwise_distances.csv",
                     mime="text/csv",
                     key=f"download_distances_{chain_id}"
                 )
