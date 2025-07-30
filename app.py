@@ -108,27 +108,91 @@ def main():
         100% { width: 100%; }
     }
     
-    /* Custom spinner replacement for top-right corner */
-    .stSpinner > div {
+    /* Hide default Streamlit running animation */
+    .stAppViewContainer > .main > div > div > div > div[data-testid="stStatusWidget"] {
         display: none !important;
     }
     
-    .custom-spinner {
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        width: 40px;
-        height: 40px;
-        border: 3px solid #ccc;
-        border-top: 3px solid #007acc;
-        border-radius: 50%;
-        animation: protein-spin 1.2s linear infinite;
-        z-index: 1000;
+    div[data-testid="stStatusWidget"] {
+        display: none !important;
     }
     
-    @keyframes protein-spin {
-        0% { transform: rotate(0deg); }
-        100% { transform: rotate(360deg); }
+    /* Custom protein animation for top-right corner */
+    .protein-spinner {
+        position: fixed;
+        top: 15px;
+        right: 15px;
+        width: 50px;
+        height: 50px;
+        z-index: 10000;
+        background: var(--background-color);
+        border-radius: 8px;
+        padding: 8px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .protein-molecule {
+        width: 32px;
+        height: 32px;
+        position: relative;
+        animation: molecule-rotate 2s linear infinite;
+    }
+    
+    .protein-atom {
+        position: absolute;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #007acc;
+    }
+    
+    .protein-atom:nth-child(1) {
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #007acc;
+    }
+    
+    .protein-atom:nth-child(2) {
+        top: 25%;
+        right: 0;
+        background: #28a745;
+    }
+    
+    .protein-atom:nth-child(3) {
+        bottom: 0;
+        right: 25%;
+        background: #dc3545;
+    }
+    
+    .protein-atom:nth-child(4) {
+        bottom: 0;
+        left: 25%;
+        background: #ffc107;
+    }
+    
+    .protein-atom:nth-child(5) {
+        top: 25%;
+        left: 0;
+        background: #6f42c1;
+    }
+    
+    .protein-atom:nth-child(6) {
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: #17a2b8;
+        width: 12px;
+        height: 12px;
+    }
+    
+    @keyframes molecule-rotate {
+        0% { transform: rotate(0deg) scale(1); }
+        50% { transform: rotate(180deg) scale(1.1); }
+        100% { transform: rotate(360deg) scale(1); }
     }
     
     /* Streamlit element font overrides */
@@ -140,9 +204,20 @@ def main():
     </style>
     """, unsafe_allow_html=True)
     
-    # Add custom spinner to top-right corner when processing
+    # Add custom protein animation to replace Streamlit's default spinner
     if st.session_state.get('show_spinner', False):
-        st.markdown('<div class="custom-spinner"></div>', unsafe_allow_html=True)
+        st.markdown('''
+        <div class="protein-spinner">
+            <div class="protein-molecule">
+                <div class="protein-atom"></div>
+                <div class="protein-atom"></div>
+                <div class="protein-atom"></div>
+                <div class="protein-atom"></div>
+                <div class="protein-atom"></div>
+                <div class="protein-atom"></div>
+            </div>
+        </div>
+        ''', unsafe_allow_html=True)
     
     # Simple header using default Streamlit styling
     st.title("PDB Structure Analysis Server")
