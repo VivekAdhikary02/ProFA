@@ -271,13 +271,13 @@ class DistanceAnalyzer:
             ca_atoms.sort(key=lambda x: x.get('residue_id', 0))
             
             # Create labels for this chain
-            for i, atom in enumerate(ca_atoms[:end-start]):
-                residue_name = atom.get('residue_name', 'UNK')
+            chain_residue_count = end - start
+            for i in range(chain_residue_count):
+                if i < len(ca_atoms):
+                    residue_name = ca_atoms[i].get('residue_name', 'UNK')
+                else:
+                    residue_name = 'UNK'
                 labels.append(f"{chain_id}-{residue_name}")
-            
-            # Fill any missing labels for this chain
-            while len(labels) < end:
-                labels.append(f"{chain_id}-UNK")
         
         return labels
     
