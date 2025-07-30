@@ -73,14 +73,14 @@ def main():
     }
     
     .loading-text {
-        font-size: 1.4rem;
+        font-size: 1.2rem;
         margin-bottom: 15px;
         text-align: center;
         font-family: 'Courier New', monospace;
     }
     
     .loading-subtext {
-        font-size: 1rem;
+        font-size: 0.9rem;
         text-align: center;
         opacity: 0.7;
         margin-bottom: 10px;
@@ -108,91 +108,20 @@ def main():
         100% { width: 100%; }
     }
     
-    /* Hide default Streamlit running animation */
-    .stAppViewContainer > .main > div > div > div > div[data-testid="stStatusWidget"] {
-        display: none !important;
+    /* Reduced font sizes back to original */
+    .stDataFrame {
+        font-size: 0.8rem;
+        font-family: 'Courier New', monospace;
     }
     
-    div[data-testid="stStatusWidget"] {
-        display: none !important;
+    .stMetric > div {
+        font-size: 0.85rem;
+        font-family: 'Courier New', monospace;
     }
     
-    /* Custom protein animation for top-right corner */
-    .protein-spinner {
-        position: fixed;
-        top: 15px;
-        right: 15px;
-        width: 50px;
-        height: 50px;
-        z-index: 10000;
-        background: var(--background-color);
-        border-radius: 8px;
-        padding: 8px;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-    
-    .protein-molecule {
-        width: 32px;
-        height: 32px;
-        position: relative;
-        animation: molecule-rotate 2s linear infinite;
-    }
-    
-    .protein-atom {
-        position: absolute;
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: #007acc;
-    }
-    
-    .protein-atom:nth-child(1) {
-        top: 0;
-        left: 50%;
-        transform: translateX(-50%);
-        background: #007acc;
-    }
-    
-    .protein-atom:nth-child(2) {
-        top: 25%;
-        right: 0;
-        background: #28a745;
-    }
-    
-    .protein-atom:nth-child(3) {
-        bottom: 0;
-        right: 25%;
-        background: #dc3545;
-    }
-    
-    .protein-atom:nth-child(4) {
-        bottom: 0;
-        left: 25%;
-        background: #ffc107;
-    }
-    
-    .protein-atom:nth-child(5) {
-        top: 25%;
-        left: 0;
-        background: #6f42c1;
-    }
-    
-    .protein-atom:nth-child(6) {
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        background: #17a2b8;
-        width: 12px;
-        height: 12px;
-    }
-    
-    @keyframes molecule-rotate {
-        0% { transform: rotate(0deg) scale(1); }
-        50% { transform: rotate(180deg) scale(1.1); }
-        100% { transform: rotate(360deg) scale(1); }
+    .stMarkdown {
+        font-size: 0.85rem;
+        font-family: 'Courier New', monospace;
     }
     
     /* Streamlit element font overrides */
@@ -204,20 +133,7 @@ def main():
     </style>
     """, unsafe_allow_html=True)
     
-    # Add custom protein animation to replace Streamlit's default spinner
-    if st.session_state.get('show_spinner', False):
-        st.markdown('''
-        <div class="protein-spinner">
-            <div class="protein-molecule">
-                <div class="protein-atom"></div>
-                <div class="protein-atom"></div>
-                <div class="protein-atom"></div>
-                <div class="protein-atom"></div>
-                <div class="protein-atom"></div>
-                <div class="protein-atom"></div>
-            </div>
-        </div>
-        ''', unsafe_allow_html=True)
+
     
     # Simple header using default Streamlit styling
     st.title("PDB Structure Analysis Server")
@@ -454,7 +370,6 @@ def analysis_submission_section():
     col1, col2, col3 = st.columns([1, 1, 1])
     with col2:
         if st.button("Run Complete Analysis", type="primary", use_container_width=True):
-            st.session_state.show_spinner = True
             run_comprehensive_analysis()
 
 def analyze_physicochemical_properties(sequence_analyzer, pdb_data):
@@ -553,7 +468,6 @@ def run_comprehensive_analysis():
         # Store results and mark complete
         st.session_state.analysis_results = results
         st.session_state.analysis_complete = True
-        st.session_state.show_spinner = False
         
         # Clear loading overlay and show results
         loading_placeholder.empty()
@@ -561,8 +475,7 @@ def run_comprehensive_analysis():
         st.rerun()
         
     except Exception as e:
-        # Clear loading overlay and spinner on error
-        st.session_state.show_spinner = False
+        # Clear loading overlay on error
         if 'loading_placeholder' in locals():
             loading_placeholder.empty()
         st.error(f"Analysis failed: {str(e)}")
