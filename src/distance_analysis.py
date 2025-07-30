@@ -207,7 +207,9 @@ class DistanceAnalyzer:
         
         # Create DataFrame with proper index and column labels
         residue_labels = [f"Res{i+1}" for i in range(n_residues)]
-        df_matrix = pd.DataFrame(data=matrix, index=residue_labels, columns=residue_labels)
+        df_matrix = pd.DataFrame(matrix)
+        df_matrix.index = residue_labels
+        df_matrix.columns = residue_labels
         
         return df_matrix
     
@@ -257,7 +259,9 @@ class DistanceAnalyzer:
             for i in range(end - start):
                 labels.append(f"{chain_id}.{i+1}")
         
-        df_matrix = pd.DataFrame(data=matrix, index=labels, columns=labels)
+        df_matrix = pd.DataFrame(matrix)
+        df_matrix.index = labels
+        df_matrix.columns = labels
         return df_matrix
     
     def calculate_pairwise_distances(self, pdb_data: Dict[str, Any], chain_id: str = None) -> Dict[str, Any]:

@@ -4,6 +4,7 @@ import numpy as np
 import plotly.express as px
 import plotly.graph_objects as go
 from io import StringIO, BytesIO
+import io
 import tempfile
 import os
 import logging

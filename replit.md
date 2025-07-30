@@ -4,6 +4,14 @@
 A streamlined Streamlit-based web application for analyzing Protein Data Bank (PDB) files. The server provides focused analytical capabilities with a simplified interface.
 
 ## Recent Changes
+**Date: 2025-07-30**
+- **Matrix Visualization Implementation**: Added interactive distance matrix heatmaps for both chain-wise and whole sequence analysis
+- **Single-Color Gradient Heatmaps**: Blue gradient visualization (white to dark blue) showing spatial relationships between residues
+- **Interactive Matrix Display**: Plotly-based heatmaps with hover information showing exact distances between residue pairs
+- **Excel Export with Formatting**: Conditional color formatting in Excel exports matching web visualization
+- **Large Matrix Handling**: Smart display limiting for large matrices while maintaining full data export capability
+- **Matrix Download Options**: Both CSV and Excel formats available for all distance matrices
+
 **Date: 2025-07-25**
 - **Alpha Carbon Pairwise Distance Analysis**: New comprehensive distance calculator measuring ALL pairwise Cα-Cα distances within each chain
 - **Distance Statistics**: Overall and chain-specific statistical analysis including mean, median, range, and quartiles
@@ -36,9 +44,11 @@ A streamlined Streamlit-based web application for analyzing Protein Data Bank (P
    - PDB format download (individual chains with original structure data)
 6. **Alpha Carbon Pairwise Distance Analysis**: 
    - All pairwise Cα-Cα distance calculations within each chain (1-2, 1-3, 1-4... 2-3, 2-4... etc.)
-   - Overall and chain-specific statistical analysis
-   - Simplified streamlined display with export options
-   - Comprehensive data export options (CSV format)
+   - Interactive matrix heatmaps with single-color gradients (blue shades)
+   - Chain-wise matrices showing X-axis: residue positions, Y-axis: residue positions, distances in cells
+   - Whole sequence matrix combining all chains with chain.residue labeling
+   - Excel export with conditional color formatting matching web visualization
+   - Large matrix smart display (subset shown, full data downloadable)
 7. **Physicochemical Properties**: Amino acid composition and properties analysis
 8. **Enhanced HETATOM Analysis**: 
    - Display of ALL HETATOM records (no 50-record limit)
