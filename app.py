@@ -371,6 +371,19 @@ def analysis_submission_section():
     if hasattr(st.session_state, 'hetatm_data') and st.session_state.hetatm_data:
         st.info(f"HETATM records detected: {st.session_state.hetatm_data['count']} non-standard atoms")
     
+    # Analysis options
+    st.subheader("Analysis Options")
+    
+    # HOH atom selection option
+    include_hoh = st.checkbox(
+        "Include HOH (water) atoms in HETATOM analysis", 
+        value=True,
+        help="Uncheck to exclude water molecules from HETATOM analysis"
+    )
+    
+    # Store the option in session state
+    st.session_state.include_hoh = include_hoh
+    
     # Center the submit button
     col1, col2, col3 = st.columns([1, 1, 1])
     with col2:
@@ -760,7 +773,6 @@ def display_distance_analysis(distances):
         if not whole_matrix.empty:
             st.subheader("Complete Sequence Distance Matrix")
             st.info(f"Matrix size: {len(whole_matrix)}x{len(whole_matrix)} residues across all chains")
-            st.warning("Matrix display removed to prevent errors. Download options available below.")
             
             # Download options for whole sequence matrix
             col1, col2 = st.columns(2)
@@ -917,11 +929,20 @@ def display_hetatom_analysis():
     
     hetatm_data = st.session_state.hetatm_data
     
-    st.info(f"{hetatm_data['count']} HETATOM records detected")
+    # Filter HOH atoms based on user preference
+    include_hoh = getattr(st.session_state, 'include_hoh', True)
     
-    if hetatm_data['records']:
+    if include_hoh:
+        filtered_records = hetatm_data['records']
+        st.info(f"{hetatm_data['count']} HETATOM records detected (including HOH atoms)")
+    else:
+        filtered_records = [record for record in hetatm_data['records'] if record.get('residue_name') != 'HOH']
+        hoh_count = hetatm_data['count'] - len(filtered_records)
+        st.info(f"{len(filtered_records)} HETATOM records detected (excluding {hoh_count} HOH atoms)")
+    
+    if filtered_records:
         st.subheader("All HETATOM Records")
-        hetatm_df = pd.DataFrame(hetatm_data['records'])
+        hetatm_df = pd.DataFrame(filtered_records)
         
         # Show summary statistics
         col1, col2, col3 = st.columns(3)
@@ -950,7 +971,7 @@ def display_hetatom_analysis():
         
         # Export options
         st.subheader("Export HETATOM Data")
-        col1, col2 = st.columns(2)
+        col1, col2, col3 = st.columns(3)
         
         with col1:
             # CSV Export
@@ -963,13 +984,72 @@ def display_hetatom_analysis():
             )
         
         with col2:
-            # PDB Export
-            hetatm_pdb = generate_hetatom_pdb(hetatm_data['raw_lines'])
+            # PDB Export (All HETATOMs)
+            hetatm_pdb = create_hetatom_pdb_export(filtered_records)
             st.download_button(
                 label="Download as PDB",
                 data=hetatm_pdb,
                 file_name=f"{st.session_state.structure_id}_hetatoms.pdb",
                 mime="text/plain"
+            )
+        
+        with col3:
+            # Chain-wise PDB Export
+            if st.button("Show Chain-wise Downloads"):
+                st.session_state.show_chain_hetatom_downloads = True
+        
+        # Chain-wise download options
+        if getattr(st.session_state, 'show_chain_hetatom_downloads', False):
+            st.subheader("Chain-wise HETATOM Downloads")
+            create_chain_wise_hetatom_downloads(hetatm_df)
+
+def create_hetatom_pdb_export(filtered_records):
+    """Create PDB format export for HETATOM records"""
+    
+    pdb_lines = []
+    
+    for record in filtered_records:
+        # Format HETATOM record according to PDB format
+        line = f"HETATM{record.get('atom_id', 1):5d} "
+        line += f"{record.get('atom_name', 'UNK'):>4s} "
+        line += f"{record.get('residue_name', 'UNK'):>3s} "
+        line += f"{record.get('chain_id', 'A'):1s}"
+        line += f"{record.get('residue_id', 1):4d}    "
+        line += f"{float(record.get('x', 0.0)):8.3f}"
+        line += f"{float(record.get('y', 0.0)):8.3f}"
+        line += f"{float(record.get('z', 0.0)):8.3f}"
+        line += f"{float(record.get('occupancy', 1.0)):6.2f}"
+        line += f"{float(record.get('temp_factor', 0.0)):6.2f}"
+        line += f"          {record.get('element', ''):>2s}"
+        pdb_lines.append(line)
+    
+    pdb_lines.append("END")
+    return "\n".join(pdb_lines)
+
+def create_chain_wise_hetatom_downloads(hetatm_df):
+    """Create chain-wise HETATOM download options"""
+    
+    # Group HETATOMs by chain
+    chains = hetatm_df['chain_id'].unique()
+    
+    cols = st.columns(min(len(chains), 4))  # Max 4 columns
+    
+    for i, chain_id in enumerate(chains):
+        with cols[i % 4]:
+            chain_hetatoms = hetatm_df[hetatm_df['chain_id'] == chain_id]
+            chain_records = chain_hetatoms.to_dict('records')
+            
+            st.write(f"**Chain {chain_id}**")
+            st.write(f"{len(chain_hetatoms)} HETATOMs")
+            
+            # Create PDB export for this chain
+            chain_pdb = create_hetatom_pdb_export(chain_records)
+            st.download_button(
+                label=f"Download Chain {chain_id} PDB",
+                data=chain_pdb,
+                file_name=f"{st.session_state.structure_id}_chain_{chain_id}_hetatoms.pdb",
+                mime="text/plain",
+                key=f"hetatom_chain_{chain_id}"
             )
 
 if __name__ == "__main__":

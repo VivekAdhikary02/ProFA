@@ -11,6 +11,8 @@ A streamlined Streamlit-based web application for analyzing Protein Data Bank (P
 - **Whole Sequence Labels**: Complete matrix uses "chain-amino acid" format (A-ALA, B-GLY) for downloads
 - **No Display Limits**: Chain-wise matrices show full scrollable content without size restrictions
 - **Error Prevention**: Complete sequence matrix display removed due to DataFrame creation issues, download options maintained
+- **HOH Atom Filtering**: Added user option to include/exclude HOH (water) atoms from HETATOM analysis
+- **Chain-wise HETATOM Export**: Added individual chain HETATOM downloads in PDB format
 
 **Date: 2025-07-25**
 - **Alpha Carbon Pairwise Distance Analysis**: New comprehensive distance calculator measuring ALL pairwise Cα-Cα distances within each chain
