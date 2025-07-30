@@ -108,6 +108,28 @@ def main():
         100% { width: 100%; }
     }
     
+    /* Hide Streamlit status indicators completely */
+    div[data-testid="stStatusWidget"] {
+        display: none !important;
+    }
+    
+    .stApp > header[data-testid="stHeader"] {
+        display: none !important;
+    }
+    
+    .stAppViewContainer > .main > div[data-testid="stStatusWidget"] {
+        display: none !important;
+    }
+    
+    [data-testid="stStatusWidget"] {
+        display: none !important;
+    }
+    
+    /* Hide any running indicators */
+    .element-container:has([data-testid="stStatusWidget"]) {
+        display: none !important;
+    }
+    
     /* Reduced font sizes back to original */
     .stDataFrame {
         font-size: 0.8rem;
