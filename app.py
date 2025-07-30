@@ -669,8 +669,47 @@ def display_bond_angle_analysis(bond_angles):
         smallest_df.index = smallest_df.index + 1  # Start numbering from 1
         st.dataframe(smallest_df, use_container_width=True)
 
+def create_distance_heatmap(matrix_df, title, max_size=50):
+    """Create a heatmap visualization for distance matrix with single-color gradient"""
+    
+    if matrix_df.empty:
+        return None
+    
+    # For large matrices, show a subset or provide option to download
+    if len(matrix_df) > max_size:
+        st.warning(f"Matrix is large ({len(matrix_df)}x{len(matrix_df)}). Showing first {max_size}x{max_size} for visualization.")
+        display_matrix = matrix_df.iloc[:max_size, :max_size]
+    else:
+        display_matrix = matrix_df
+    
+    # Create heatmap with single-color gradient (shades of blue)
+    fig = go.Figure(data=go.Heatmap(
+        z=display_matrix.values,
+        x=display_matrix.columns,
+        y=display_matrix.index,
+        colorscale='Blues',  # Single color gradient in blue shades
+        colorbar=dict(title="Distance (Å)"),
+        hovertemplate='<b>%{y} → %{x}</b><br>Distance: %{z:.2f} Å<extra></extra>',
+        showscale=True
+    ))
+    
+    fig.update_layout(
+        title=dict(
+            text=title,
+            font=dict(family='Courier New', size=16, color='black')
+        ),
+        xaxis_title="Residue",
+        yaxis_title="Residue", 
+        font=dict(family='Courier New', size=10),
+        width=min(800, len(display_matrix.columns) * 15 + 200),
+        height=min(600, len(display_matrix.index) * 15 + 200),
+        margin=dict(l=80, r=80, t=80, b=80)
+    )
+    
+    return fig
+
 def display_distance_analysis(distances):
-    """Display alpha carbon distance analysis results"""
+    """Display alpha carbon distance analysis results with matrix visualizations"""
     st.markdown("""
     <h3 style="color: #000000; font-family: 'Courier New', monospace; border-bottom: 1px solid #000000; padding-bottom: 8px; font-size: 1.3rem; font-weight: bold;">
         Alpha Carbon Pairwise Distance Analysis
@@ -700,7 +739,126 @@ def display_distance_analysis(distances):
             st.metric("Range (Å)", f"{stats['range']:.2f}")
             st.metric("Q25-Q75 (Å)", f"{stats['q25']:.2f} - {stats['q75']:.2f}")
     
-    # Chain-wise summary
+    # Display chain-wise distance matrices
+    if distances.get('chain_matrices'):
+        st.subheader("Chain-wise Distance Matrices")
+        
+        for chain_id, matrix_df in distances['chain_matrices'].items():
+            with st.expander(f"Chain {chain_id} Matrix ({len(matrix_df)}x{len(matrix_df)} residues)"):
+                
+                # Create and display heatmap
+                fig = create_distance_heatmap(matrix_df, f"Chain {chain_id} Distance Matrix")
+                if fig:
+                    st.plotly_chart(fig, use_container_width=True)
+                
+                # Download options
+                col1, col2 = st.columns(2)
+                with col1:
+                    # CSV export
+                    csv_data = matrix_df.to_csv()
+                    st.download_button(
+                        label=f"Download Chain {chain_id} Matrix (CSV)",
+                        data=csv_data,
+                        file_name=f"{st.session_state.structure_id}_chain_{chain_id}_matrix.csv",
+                        mime="text/csv",
+                        key=f"csv_matrix_{chain_id}"
+                    )
+                
+                with col2:
+                    # Excel export with formatting
+                    excel_buffer = io.BytesIO()
+                    with pd.ExcelWriter(excel_buffer, engine='openpyxl') as writer:
+                        matrix_df.to_excel(writer, sheet_name=f'Chain_{chain_id}')
+                        
+                        # Add conditional formatting (color gradient)
+                        try:
+                            workbook = writer.book
+                            worksheet = writer.sheets[f'Chain_{chain_id}']
+                            
+                            # Get data range
+                            max_row = len(matrix_df) + 1
+                            max_col = len(matrix_df.columns) + 1
+                            
+                            # Apply color scale (blue gradient)
+                            from openpyxl.formatting.rule import ColorScaleRule
+                            color_scale = ColorScaleRule(
+                                start_type='min', start_color='FFFFFF',  # White
+                                end_type='max', end_color='0066CC'      # Blue
+                            )
+                            
+                            if max_col <= 50:  # Only apply formatting if not too large
+                                cell_range = f'B2:{chr(64 + max_col)}{max_row}'
+                                worksheet.conditional_formatting.add(cell_range, color_scale)
+                        except Exception as e:
+                            pass  # Continue without formatting if error
+                    
+                    excel_buffer.seek(0)
+                    st.download_button(
+                        label=f"Download Chain {chain_id} Matrix (Excel)",
+                        data=excel_buffer.getvalue(),
+                        file_name=f"{st.session_state.structure_id}_chain_{chain_id}_matrix.xlsx",
+                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        key=f"excel_matrix_{chain_id}"
+                    )
+    
+    # Display whole sequence matrix
+    if distances.get('whole_sequence_matrix') is not None:
+        whole_matrix = distances['whole_sequence_matrix']
+        if not whole_matrix.empty:
+            st.subheader("Whole Sequence Distance Matrix")
+            st.info(f"Matrix size: {len(whole_matrix)}x{len(whole_matrix)} residues across all chains")
+            
+            # Create and display heatmap
+            fig = create_distance_heatmap(whole_matrix, "Complete Sequence Distance Matrix", max_size=100)
+            if fig:
+                st.plotly_chart(fig, use_container_width=True)
+            
+            # Download options for whole sequence matrix
+            col1, col2 = st.columns(2)
+            with col1:
+                csv_data = whole_matrix.to_csv()
+                st.download_button(
+                    label="Download Complete Matrix (CSV)",
+                    data=csv_data,
+                    file_name=f"{st.session_state.structure_id}_complete_matrix.csv",
+                    mime="text/csv"
+                )
+            
+            with col2:
+                # Excel export for whole sequence
+                excel_buffer = io.BytesIO()
+                with pd.ExcelWriter(excel_buffer, engine='openpyxl') as writer:
+                    whole_matrix.to_excel(writer, sheet_name='Complete_Matrix')
+                    
+                    # Add conditional formatting
+                    try:
+                        workbook = writer.book
+                        worksheet = writer.sheets['Complete_Matrix']
+                        
+                        max_row = len(whole_matrix) + 1
+                        max_col = len(whole_matrix.columns) + 1
+                        
+                        from openpyxl.formatting.rule import ColorScaleRule
+                        color_scale = ColorScaleRule(
+                            start_type='min', start_color='FFFFFF',
+                            end_type='max', end_color='0066CC'
+                        )
+                        
+                        if max_col <= 100:  # Only apply formatting if not too large
+                            cell_range = f'B2:{chr(64 + max_col)}{max_row}'
+                            worksheet.conditional_formatting.add(cell_range, color_scale)
+                    except Exception as e:
+                        pass  # Continue without formatting if error
+                
+                excel_buffer.seek(0)
+                st.download_button(
+                    label="Download Complete Matrix (Excel)",
+                    data=excel_buffer.getvalue(),
+                    file_name=f"{st.session_state.structure_id}_complete_matrix.xlsx",
+                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                )
+    
+    # Chain-wise summary table  
     if distances.get('distance_summary'):
         st.subheader("Distance Summary by Chain")
         summary_df = pd.DataFrame(distances['distance_summary'])
@@ -712,50 +870,6 @@ def display_distance_analysis(distances):
         
         summary_df.index = summary_df.index + 1  # Start numbering from 1
         st.dataframe(summary_df, use_container_width=True)
-    
-    # Download all distances (simplified)
-    if distances.get('all_distances'):
-        st.subheader("Export Options")
-        all_distances_df = pd.DataFrame(distances['all_distances'])
-        all_distances_df['distance_angstrom'] = all_distances_df['distance_angstrom'].round(3)
-        
-        csv_data = all_distances_df.to_csv(index=False)
-        st.download_button(
-            label="Download All Pairwise Distances (CSV)",
-            data=csv_data,
-            file_name=f"{st.session_state.structure_id}_all_pairwise_distances.csv",
-            mime="text/csv"
-        )
-    
-    # Chain-specific details (simplified)
-    if distances.get('chain_distances'):
-        st.subheader("Chain-specific Distance Analysis")
-        
-        for chain_id, chain_data in distances['chain_distances'].items():
-            with st.expander(f"Chain {chain_id} - {chain_data['distance_count']} pairwise distances"):
-                
-                # Simplified chain statistics
-                chain_stats = chain_data['statistics']
-                col1, col2 = st.columns(2)
-                with col1:
-                    st.metric("Residue Count", chain_data['residue_count'])
-                    st.metric("Mean Distance (Å)", f"{chain_stats['mean']:.2f}")
-                    st.metric("Distance Count", chain_data['distance_count'])
-                with col2:
-                    st.metric("Min Distance (Å)", f"{chain_stats['min']:.2f}")
-                    st.metric("Max Distance (Å)", f"{chain_stats['max']:.2f}")
-                    st.metric("Std Deviation (Å)", f"{chain_stats['std']:.2f}")
-                
-                # Download individual chain data (simplified structure)
-                chain_distances_df = pd.DataFrame(chain_data['distances'])
-                chain_csv = chain_distances_df.to_csv(index=False)
-                st.download_button(
-                    label=f"Download Chain {chain_id} Pairwise Distances (CSV)",
-                    data=chain_csv,
-                    file_name=f"{st.session_state.structure_id}_chain_{chain_id}_pairwise_distances.csv",
-                    mime="text/csv",
-                    key=f"download_distances_{chain_id}"
-                )
 
 def display_sequence_analysis(sequences):
     """Display sequence analysis with chain-wise data and download options"""

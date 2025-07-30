@@ -25,7 +25,7 @@ class DistanceAnalyzer:
             pdb_data: Parsed PDB structure data
             
         Returns:
-            Dictionary containing pairwise distance analysis results
+            Dictionary containing pairwise distance analysis results including matrices
         """
         
         try:
@@ -33,7 +33,9 @@ class DistanceAnalyzer:
                 'chain_distances': {},
                 'overall_statistics': {},
                 'all_distances': [],
-                'distance_summary': []
+                'distance_summary': [],
+                'chain_matrices': {},
+                'whole_sequence_matrix': None
             }
             
             chains = pdb_data.get('chains', [])
@@ -54,6 +56,9 @@ class DistanceAnalyzer:
                     pairwise_distances = self._calculate_pairwise_distances(ca_coords)
                     distance_values = [d['distance_angstrom'] for d in pairwise_distances]
                     
+                    # Create distance matrix for this chain
+                    chain_matrix = self._create_distance_matrix(ca_coords, pairwise_distances)
+                    
                     # Store chain-specific results
                     results['chain_distances'][chain_id] = {
                         'distances': pairwise_distances,
@@ -61,6 +66,9 @@ class DistanceAnalyzer:
                         'residue_count': len(ca_coords),
                         'distance_count': len(pairwise_distances)
                     }
+                    
+                    # Store chain matrix
+                    results['chain_matrices'][chain_id] = chain_matrix
                     
                     # Add to overall collection
                     all_consecutive_distances.extend(distance_values)
@@ -86,6 +94,9 @@ class DistanceAnalyzer:
                         'max_distance': chain_data['statistics']['max'],
                         'std_distance': chain_data['statistics']['std']
                     })
+                
+                # Create whole sequence matrix (combining all chains)
+                results['whole_sequence_matrix'] = self._create_whole_sequence_matrix(results['chain_distances'], pdb_data)
                 
                 logger.info(f"Pairwise distance analysis completed for {len(results['chain_distances'])} chains with {len(all_consecutive_distances)} total distances")
             else:
@@ -176,6 +187,78 @@ class DistanceAnalyzer:
             'q75': float(np.percentile(distances_array, 75)),
             'range': float(np.max(distances_array) - np.min(distances_array))
         }
+    
+    def _create_distance_matrix(self, ca_coords: List[Tuple[float, float, float]], 
+                               pairwise_distances: List[Dict[str, Any]]) -> pd.DataFrame:
+        """Create a symmetric distance matrix for a single chain"""
+        
+        n_residues = len(ca_coords)
+        matrix = np.zeros((n_residues, n_residues))
+        
+        # Fill matrix with pairwise distances
+        for dist_record in pairwise_distances:
+            i = dist_record['from_residue'] - 1  # Convert to 0-based indexing
+            j = dist_record['to_residue'] - 1
+            distance = dist_record['distance_angstrom']
+            
+            # Fill both symmetric positions
+            matrix[i, j] = distance
+            matrix[j, i] = distance
+        
+        # Create DataFrame with proper index and column labels
+        residue_labels = [f"Res{i+1}" for i in range(n_residues)]
+        df_matrix = pd.DataFrame(data=matrix, index=residue_labels, columns=residue_labels)
+        
+        return df_matrix
+    
+    def _create_whole_sequence_matrix(self, chain_distances: Dict[str, Any], 
+                                    pdb_data: Dict[str, Any]) -> pd.DataFrame:
+        """Create a distance matrix for the entire sequence across all chains"""
+        
+        # Get all chain coordinates in order
+        all_coords = []
+        chain_boundaries = {}  # Track where each chain starts/ends
+        current_position = 0
+        
+        chains = pdb_data.get('chains', [])
+        protein_chains = [chain for chain in chains if chain.get('chain_type') == 'Protein']
+        
+        for chain in protein_chains:
+            chain_id = chain['chain_id']
+            ca_coords = self._extract_ca_coordinates(pdb_data, chain_id)
+            
+            if ca_coords:
+                chain_boundaries[chain_id] = (current_position, current_position + len(ca_coords))
+                all_coords.extend(ca_coords)
+                current_position += len(ca_coords)
+        
+        if not all_coords:
+            return pd.DataFrame()
+        
+        # Calculate all pairwise distances for the whole sequence
+        n_total = len(all_coords)
+        matrix = np.zeros((n_total, n_total))
+        
+        for i in range(n_total):
+            for j in range(i, n_total):
+                if i == j:
+                    distance = 0.0
+                else:
+                    coord1 = np.array(all_coords[i])
+                    coord2 = np.array(all_coords[j])
+                    distance = float(np.linalg.norm(coord2 - coord1))
+                
+                matrix[i, j] = distance
+                matrix[j, i] = distance
+        
+        # Create labels indicating chain and residue position
+        labels = []
+        for chain_id, (start, end) in chain_boundaries.items():
+            for i in range(end - start):
+                labels.append(f"{chain_id}.{i+1}")
+        
+        df_matrix = pd.DataFrame(data=matrix, index=labels, columns=labels)
+        return df_matrix
     
     def calculate_pairwise_distances(self, pdb_data: Dict[str, Any], chain_id: str = None) -> Dict[str, Any]:
         """
