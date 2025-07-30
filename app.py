@@ -157,9 +157,13 @@ def main():
     
 
     
-    # Simple header using default Streamlit styling
-    st.title("PDB Structure Analysis Server")
-    st.markdown("**Streamlined Protein Analysis Platform**")
+    # Centered header
+    st.markdown("""
+    <div style="text-align: center;">
+        <h1>PDB Structure Analysis Server</h1>
+        <p><strong>Streamlined Protein Analysis Platform</strong></p>
+    </div>
+    """, unsafe_allow_html=True)
     
     # Initialize session state
     if 'pdb_data' not in st.session_state:
@@ -191,7 +195,11 @@ def file_upload_section():
     col1, col2, col3 = st.columns([1, 2, 1])
     
     with col2:
-        st.subheader("Upload PDB File for Analysis")
+        st.markdown("""
+        <div style="text-align: center;">
+            <h3>Upload PDB File for Analysis</h3>
+        </div>
+        """, unsafe_allow_html=True)
         
         uploaded_file = st.file_uploader(
             "Choose a PDB file",
@@ -359,8 +367,12 @@ def generate_chain_pdb(chain_data, pdb_content):
 def analysis_submission_section():
     """Show analysis submission interface when file is uploaded"""
     
-    st.subheader("Structure Successfully Loaded")
-    st.write("Click the button below to perform comprehensive analysis")
+    st.markdown("""
+    <div style="text-align: center;">
+        <h3>Structure Successfully Loaded</h3>
+        <p>Click the button below to perform comprehensive analysis</p>
+    </div>
+    """, unsafe_allow_html=True)
     
     # Show basic info
     col1, col2, col3 = st.columns(3)
@@ -376,7 +388,11 @@ def analysis_submission_section():
         st.info(f"HETATM records detected: {st.session_state.hetatm_data['count']} non-standard atoms")
     
     # Analysis options
-    st.subheader("Analysis Options")
+    st.markdown("""
+    <div style="text-align: center;">
+        <h3>Analysis Options</h3>
+    </div>
+    """, unsafe_allow_html=True)
     
     # HOH atom selection option
     include_hoh = st.checkbox(
