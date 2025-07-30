@@ -670,8 +670,8 @@ def display_bond_angle_analysis(bond_angles):
         smallest_df.index = smallest_df.index + 1  # Start numbering from 1
         st.dataframe(smallest_df, use_container_width=True)
 
-def display_distance_matrix(matrix_df, title, max_display_size=20):
-    """Display distance matrix as a table"""
+def display_distance_matrix(matrix_df, title):
+    """Display distance matrix as a scrollable table without limits"""
     
     if matrix_df.empty:
         st.warning("No matrix data available")
@@ -679,17 +679,10 @@ def display_distance_matrix(matrix_df, title, max_display_size=20):
     
     st.subheader(title)
     
-    # For large matrices, show a subset for display
-    if len(matrix_df) > max_display_size:
-        st.info(f"Matrix is large ({len(matrix_df)}x{len(matrix_df)}). Showing first {max_display_size}x{max_display_size} residues. Full matrix available for download.")
-        display_matrix = matrix_df.iloc[:max_display_size, :max_display_size]
-    else:
-        display_matrix = matrix_df
-    
     # Round values for better display
-    display_matrix = display_matrix.round(2)
+    display_matrix = matrix_df.round(2)
     
-    # Display the matrix table
+    # Display the full matrix table (scrollable)
     st.dataframe(display_matrix, use_container_width=True)
 
 def display_distance_analysis(distances):
@@ -769,7 +762,7 @@ def display_distance_analysis(distances):
             st.info(f"Matrix size: {len(whole_matrix)}x{len(whole_matrix)} residues across all chains")
             
             # Display matrix as table
-            display_distance_matrix(whole_matrix, "Complete Sequence Distance Matrix", max_display_size=30)
+            display_distance_matrix(whole_matrix, "Complete Sequence Distance Matrix")
             
             # Download options for whole sequence matrix
             col1, col2 = st.columns(2)

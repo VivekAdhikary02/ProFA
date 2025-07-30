@@ -57,7 +57,7 @@ class DistanceAnalyzer:
                     distance_values = [d['distance_angstrom'] for d in pairwise_distances]
                     
                     # Create distance matrix for this chain
-                    chain_matrix = self._create_distance_matrix(ca_coords, pairwise_distances)
+                    chain_matrix = self._create_distance_matrix(ca_coords, pairwise_distances, chain_id, pdb_data)
                     
                     # Store chain-specific results
                     results['chain_distances'][chain_id] = {
@@ -189,7 +189,8 @@ class DistanceAnalyzer:
         }
     
     def _create_distance_matrix(self, ca_coords: List[Tuple[float, float, float]], 
-                               pairwise_distances: List[Dict[str, Any]]) -> pd.DataFrame:
+                               pairwise_distances: List[Dict[str, Any]], 
+                               chain_id: str, pdb_data: Dict[str, Any]) -> pd.DataFrame:
         """Create a symmetric distance matrix for a single chain"""
         
         n_residues = len(ca_coords)
@@ -205,13 +206,80 @@ class DistanceAnalyzer:
             matrix[i, j] = distance
             matrix[j, i] = distance
         
-        # Create DataFrame with proper index and column labels
-        residue_labels = [f"Res{i+1}" for i in range(n_residues)]
+        # Create DataFrame with amino acid labels
+        residue_labels = self._get_residue_labels_for_chain(chain_id, pdb_data, n_residues)
         df_matrix = pd.DataFrame(matrix)
         df_matrix.index = residue_labels
         df_matrix.columns = residue_labels
         
         return df_matrix
+    
+    def _get_residue_labels_for_chain(self, chain_id: str, pdb_data: Dict[str, Any], n_residues: int) -> List[str]:
+        """Get residue labels with amino acid names for a chain"""
+        
+        labels = []
+        
+        # Get atoms from PDB data to extract residue names
+        atoms = pdb_data.get('coordinates', {}).get('atoms', [])
+        
+        if not atoms:
+            # Fallback to simple numbering if no atom data
+            return [f"{i+1}-UNK" for i in range(n_residues)]
+        
+        # Filter for CA atoms in the specific chain and sort by residue ID
+        ca_atoms = [
+            atom for atom in atoms 
+            if (atom.get('chain_id') == chain_id and 
+                atom.get('atom_name') == 'CA')
+        ]
+        
+        ca_atoms.sort(key=lambda x: x.get('residue_id', 0))
+        
+        # Create labels with residue number and amino acid name
+        for i, atom in enumerate(ca_atoms[:n_residues]):
+            residue_name = atom.get('residue_name', 'UNK')
+            residue_id = atom.get('residue_id', i+1)
+            labels.append(f"{residue_id}-{residue_name}")
+        
+        # Fill any missing labels
+        while len(labels) < n_residues:
+            labels.append(f"{len(labels)+1}-UNK")
+        
+        return labels
+    
+    def _get_whole_sequence_labels(self, pdb_data: Dict[str, Any], chain_boundaries: Dict[str, Tuple[int, int]]) -> List[str]:
+        """Get residue labels for whole sequence with chain-amino acid format"""
+        
+        labels = []
+        atoms = pdb_data.get('coordinates', {}).get('atoms', [])
+        
+        if not atoms:
+            # Fallback labels
+            for chain_id, (start, end) in chain_boundaries.items():
+                for i in range(end - start):
+                    labels.append(f"{chain_id}-UNK")
+            return labels
+        
+        for chain_id, (start, end) in chain_boundaries.items():
+            # Get CA atoms for this chain
+            ca_atoms = [
+                atom for atom in atoms 
+                if (atom.get('chain_id') == chain_id and 
+                    atom.get('atom_name') == 'CA')
+            ]
+            
+            ca_atoms.sort(key=lambda x: x.get('residue_id', 0))
+            
+            # Create labels for this chain
+            for i, atom in enumerate(ca_atoms[:end-start]):
+                residue_name = atom.get('residue_name', 'UNK')
+                labels.append(f"{chain_id}-{residue_name}")
+            
+            # Fill any missing labels for this chain
+            while len(labels) < end:
+                labels.append(f"{chain_id}-UNK")
+        
+        return labels
     
     def _create_whole_sequence_matrix(self, chain_distances: Dict[str, Any], 
                                     pdb_data: Dict[str, Any]) -> pd.DataFrame:
@@ -253,11 +321,8 @@ class DistanceAnalyzer:
                 matrix[i, j] = distance
                 matrix[j, i] = distance
         
-        # Create labels indicating chain and residue position
-        labels = []
-        for chain_id, (start, end) in chain_boundaries.items():
-            for i in range(end - start):
-                labels.append(f"{chain_id}.{i+1}")
+        # Create labels with chain-amino acid format
+        labels = self._get_whole_sequence_labels(pdb_data, chain_boundaries)
         
         df_matrix = pd.DataFrame(matrix)
         df_matrix.index = labels
