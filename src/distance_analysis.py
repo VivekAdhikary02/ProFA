@@ -324,12 +324,20 @@ class DistanceAnalyzer:
         # Create labels with chain-amino acid format
         labels = self._get_whole_sequence_labels(pdb_data, chain_boundaries)
         
-        df_matrix = pd.DataFrame(matrix)
-        df_matrix.index = labels
-        df_matrix.columns = labels
-        return df_matrix
+        # Ensure labels match matrix dimensions
+        if len(labels) != n_total:
+            logger.warning(f"Label count ({len(labels)}) doesn't match matrix size ({n_total}). Using fallback labels.")
+            labels = [f"Pos{i+1}" for i in range(n_total)]
+        
+        try:
+            df_matrix = pd.DataFrame(matrix, index=labels, columns=labels)
+            return df_matrix
+        except Exception as e:
+            logger.error(f"Error creating distance matrix DataFrame: {e}")
+            # Return empty DataFrame on error
+            return pd.DataFrame()
     
-    def calculate_pairwise_distances(self, pdb_data: Dict[str, Any], chain_id: str = None) -> Dict[str, Any]:
+    def calculate_pairwise_distances(self, pdb_data: Dict[str, Any], chain_id: Optional[str] = None) -> Dict[str, Any]:
         """
         Calculate all pairwise alpha carbon distances (optional feature)
         
