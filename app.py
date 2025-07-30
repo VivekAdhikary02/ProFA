@@ -34,118 +34,77 @@ st.set_page_config(
 def main():
     """Main application function"""
     
-    # Custom CSS styling with green palette and reduced font sizes
+    # Loading overlay CSS only - using system default theme
     st.markdown("""
     <style>
-    .main .block-container {
-        padding-top: 1.5rem;
-        padding-bottom: 1.5rem;
-        max-width: 1200px;
+    .loading-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: var(--background-color);
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
     }
-    .stButton > button {
-        background-color: #000000;
-        color: white;
-        border-radius: 4px;
-        border: 2px solid #000000;
-        padding: 0.6rem 1.2rem;
-        font-weight: 600;
-        font-size: 0.9rem;
-        font-family: 'Courier New', monospace;
-        transition: all 0.3s ease;
+    
+    .protein-animation {
+        width: 100px;
+        height: 100px;
+        border: 4px solid #ccc;
+        border-top: 4px solid #007acc;
+        border-radius: 50%;
+        animation: spin 1.5s linear infinite;
+        margin-bottom: 30px;
     }
-    .stButton > button:hover {
-        background-color: #333333;
-        transform: translateY(-1px);
+    
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
     }
-    h1, h2, h3 {
-        font-family: 'Courier New', monospace;
-        color: #000000;
-        text-align: center;
-        font-size: 1.1rem;
-        font-weight: bold;
-    }
-    h1 {
-        font-size: 2rem;
-        margin-bottom: 1rem;
-        border-bottom: 3px solid #000000;
-        padding-bottom: 0.5rem;
-    }
-    h2 {
+    
+    .loading-text {
         font-size: 1.4rem;
+        margin-bottom: 15px;
+        text-align: center;
     }
-    .metric-card {
-        background-color: #f8f8f8;
-        padding: 0.8rem;
-        border-radius: 4px;
-        border-left: 4px solid #000000;
-        margin: 0.4rem 0;
+    
+    .loading-subtext {
+        font-size: 1rem;
+        text-align: center;
+        opacity: 0.7;
+        margin-bottom: 10px;
     }
-    .stDataFrame {
-        font-size: 0.8rem;
-        font-family: 'Courier New', monospace;
+    
+    .loading-progress {
+        width: 300px;
+        height: 6px;
+        background: #e0e0e0;
+        border-radius: 3px;
+        overflow: hidden;
+        margin-top: 20px;
     }
-    .stDataFrame table {
-        font-size: 0.8rem;
-        font-family: 'Courier New', monospace;
+    
+    .loading-progress-bar {
+        height: 100%;
+        background: #007acc;
+        animation: progress 3s ease-in-out infinite;
     }
-    .stMetric {
-        font-size: 0.9rem;
-        font-family: 'Courier New', monospace;
-    }
-    .stMetric > div {
-        font-size: 0.85rem;
-        font-family: 'Courier New', monospace;
-    }
-    .stMarkdown {
-        font-size: 0.85rem;
-        font-family: 'Courier New', monospace;
-    }
-    .stSelectbox, .stTextInput, .stTextArea {
-        font-size: 0.85rem;
-        font-family: 'Courier New', monospace;
-    }
-    div[data-testid="metric-container"] {
-        font-size: 0.85rem;
-        font-family: 'Courier New', monospace;
-    }
-    .stMarkdown, .stText {
-        font-family: 'Courier New', monospace;
-    }
-    .stInfo, .stSuccess, .stWarning, .stError {
-        font-family: 'Courier New', monospace;
-    }
-    .stSpinner > div {
-        font-family: 'Courier New', monospace;
-    }
-    .stProgress {
-        font-family: 'Courier New', monospace;
-    }
-    .stExpander {
-        font-family: 'Courier New', monospace;
-    }
-    .stDownloadButton {
-        font-family: 'Courier New', monospace;
-    }
-    div[data-testid="stSidebar"] {
-        font-family: 'Courier New', monospace;
-    }
-    * {
-        font-family: 'Courier New', monospace !important;
+    
+    @keyframes progress {
+        0% { width: 0%; }
+        50% { width: 70%; }
+        100% { width: 100%; }
     }
     </style>
     """, unsafe_allow_html=True)
     
-    # Header with custom styling
-    st.markdown("""
-    <div style="text-align: center; padding: 15px 0; border-bottom: 2px solid #000000; margin-bottom: 25px;">
-        <h1 style="color: #000000; font-family: 'Courier New', monospace; font-size: 2.2em; margin: 0; font-weight: bold;">
-            PDB Structure Analysis Server
-        </h1>
-        <p style="color: #666666; font-size: 1em; margin: 8px 0 0 0; font-family: 'Courier New', monospace;">
-            Streamlined Protein Analysis Platform
-        </p>
-    </div>
-    """, unsafe_allow_html=True)
+    # Simple header using default Streamlit styling
+    st.title("PDB Structure Analysis Server")
+    st.markdown("**Streamlined Protein Analysis Platform**")
     
     # Initialize session state
     if 'pdb_data' not in st.session_state:
@@ -175,13 +134,7 @@ def file_upload_section():
     col1, col2, col3 = st.columns([1, 2, 1])
     
     with col2:
-        st.markdown("""
-        <div style="text-align: center; padding: 30px 15px;">
-            <h2 style="color: #000000; font-family: 'Courier New', monospace; margin-bottom: 25px; font-size: 1.6rem; font-weight: bold;">
-                Upload PDB File for Analysis
-            </h2>
-        </div>
-        """, unsafe_allow_html=True)
+        st.subheader("Upload PDB File for Analysis")
         
         uploaded_file = st.file_uploader(
             "Choose a PDB file",
@@ -349,14 +302,8 @@ def generate_chain_pdb(chain_data, pdb_content):
 def analysis_submission_section():
     """Show analysis submission interface when file is uploaded"""
     
-    st.markdown("""
-    <div style="text-align: center; padding: 20px 0;">
-        <h3 style="color: #000000; font-family: 'Courier New', monospace; font-weight: bold;">
-            Structure Successfully Loaded
-        </h3>
-        <p style="color: #666666; font-family: 'Courier New', monospace;">Click the button below to perform comprehensive analysis</p>
-    </div>
-    """, unsafe_allow_html=True)
+    st.subheader("Structure Successfully Loaded")
+    st.write("Click the button below to perform comprehensive analysis")
     
     # Show basic info
     col1, col2, col3 = st.columns(3)
@@ -434,63 +381,69 @@ def analyze_physicochemical_properties(sequence_analyzer, pdb_data):
         return {'error': str(e)}
 
 def run_comprehensive_analysis():
-    """Run all required analyses"""
+    """Run all required analyses with full-screen loading"""
     try:
-        with st.spinner("Running comprehensive analysis..."):
-            results = {}
-            
-            # Initialize analyzers
-            structural_analyzer = StructuralAnalyzer()
-            angle_analyzer = AngleAnalyzer()
-            sequence_analyzer = SequenceAnalyzer()
-            distance_analyzer = DistanceAnalyzer()
-            
-            # 1. Basic Structure Information (keep)
-            progress = st.progress(0)
-            st.text("Analyzing basic structure information...")
-            basic_info = get_basic_structure_info(st.session_state.pdb_data)
-            results['basic_info'] = basic_info
-            progress.progress(20)
-            
-            # 2. Geometric Analysis (keep)
-            st.text("Calculating geometric properties...")
-            geom_results = structural_analyzer.analyze_geometry(st.session_state.pdb_data)
-            results['geometry'] = geom_results
-            progress.progress(40)
-            
-            # 3. Bond Angle Analysis (keep - your original method)
-            st.text("Calculating bond angles...")
-            bond_results = angle_analyzer.calculate_bond_angles(st.session_state.pdb_data)
-            results['bond_angles'] = bond_results
-            progress.progress(60)
-            
-            # 4. Sequence Extraction (keep)
-            st.text("Extracting sequence information...")
-            sequence_results = sequence_analyzer.extract_sequences(st.session_state.pdb_data)
-            results['sequences'] = {'sequences': sequence_results}
-            progress.progress(80)
-            
-            # 5. Distance Analysis (new)
-            st.text("Calculating alpha carbon distances...")
-            distance_results = distance_analyzer.calculate_ca_distances(st.session_state.pdb_data)
-            results['distances'] = distance_results
-            progress.progress(85)
-            
-            # 6. Physicochemical Properties (keep)
-            st.text("Analyzing physicochemical properties...")
-            physichem_results = analyze_physicochemical_properties(sequence_analyzer, st.session_state.pdb_data)
-            results['physicochemical'] = physichem_results
-            progress.progress(100)
-            
-            # Store results and mark complete
-            st.session_state.analysis_results = results
-            st.session_state.analysis_complete = True
-            
-            st.success("✅ Analysis completed successfully!")
-            st.rerun()
-            
+        # Show full-screen loading overlay
+        loading_placeholder = st.empty()
+        
+        with loading_placeholder.container():
+            st.markdown("""
+            <div class="loading-overlay">
+                <div class="protein-animation"></div>
+                <div class="loading-text">Analyzing Protein Structure</div>
+                <div class="loading-subtext">Running comprehensive analysis...</div>
+                <div class="loading-progress">
+                    <div class="loading-progress-bar"></div>
+                </div>
+            </div>
+            """, unsafe_allow_html=True)
+        
+        results = {}
+        
+        # Initialize analyzers
+        structural_analyzer = StructuralAnalyzer()
+        angle_analyzer = AngleAnalyzer()
+        sequence_analyzer = SequenceAnalyzer()
+        distance_analyzer = DistanceAnalyzer()
+        
+        # 1. Basic Structure Information
+        basic_info = get_basic_structure_info(st.session_state.pdb_data)
+        results['basic_info'] = basic_info
+        
+        # 2. Geometric Analysis
+        geom_results = structural_analyzer.analyze_geometry(st.session_state.pdb_data)
+        results['geometry'] = geom_results
+        
+        # 3. Bond Angle Analysis
+        bond_results = angle_analyzer.calculate_bond_angles(st.session_state.pdb_data)
+        results['bond_angles'] = bond_results
+        
+        # 4. Sequence Extraction
+        sequence_results = sequence_analyzer.extract_sequences(st.session_state.pdb_data)
+        results['sequences'] = {'sequences': sequence_results}
+        
+        # 5. Distance Analysis
+        distance_results = distance_analyzer.calculate_ca_distances(st.session_state.pdb_data)
+        results['distances'] = distance_results
+        
+        # 6. Physicochemical Properties
+        physichem_results = analyze_physicochemical_properties(sequence_analyzer, st.session_state.pdb_data)
+        results['physicochemical'] = physichem_results
+        
+        # Store results and mark complete
+        st.session_state.analysis_results = results
+        st.session_state.analysis_complete = True
+        
+        # Clear loading overlay and show results
+        loading_placeholder.empty()
+        st.success("Analysis completed successfully!")
+        st.rerun()
+        
     except Exception as e:
-        st.error(f"❌ Analysis failed: {str(e)}")
+        # Clear loading overlay on error
+        if 'loading_placeholder' in locals():
+            loading_placeholder.empty()
+        st.error(f"Analysis failed: {str(e)}")
         logger.error(f"Comprehensive analysis error: {str(e)}")
 
 def get_basic_structure_info(pdb_data):
@@ -596,11 +549,7 @@ def display_basic_info(basic_info):
 
 def display_geometric_analysis(geometry):
     """Display geometric analysis results"""
-    st.markdown("""
-    <h3 style="color: #000000; font-family: 'Courier New', monospace; border-bottom: 1px solid #000000; padding-bottom: 8px; font-size: 1.3rem; font-weight: bold;">
-        Geometric Analysis
-    </h3>
-    """, unsafe_allow_html=True)
+    st.subheader("Geometric Analysis")
     
     col1, col2, col3 = st.columns(3)
     with col1:
@@ -615,11 +564,7 @@ def display_geometric_analysis(geometry):
 
 def display_bond_angle_analysis(bond_angles):
     """Display bond angle analysis with all angles and smallest 10"""
-    st.markdown("""
-    <h3 style="color: #000000; font-family: 'Courier New', monospace; border-bottom: 1px solid #000000; padding-bottom: 8px; font-size: 1.3rem; font-weight: bold;">
-        Bond Angle Analysis
-    </h3>
-    """, unsafe_allow_html=True)
+    st.subheader("Bond Angle Analysis")
     
     if 'error' in bond_angles:
         st.error(f"Bond angle analysis failed: {bond_angles['error']}")
@@ -700,11 +645,7 @@ def display_distance_matrix(matrix_df, title):
 
 def display_distance_analysis(distances):
     """Display alpha carbon distance analysis results with matrix visualizations"""
-    st.markdown("""
-    <h3 style="color: #000000; font-family: 'Courier New', monospace; border-bottom: 1px solid #000000; padding-bottom: 8px; font-size: 1.3rem; font-weight: bold;">
-        Alpha Carbon Pairwise Distance Analysis
-    </h3>
-    """, unsafe_allow_html=True)
+    st.subheader("Alpha Carbon Pairwise Distance Analysis")
     
     if 'error' in distances:
         st.error(f"Distance analysis failed: {distances['error']}")
@@ -814,11 +755,7 @@ def display_distance_analysis(distances):
 
 def display_sequence_analysis(sequences):
     """Display sequence analysis with chain-wise data and download options"""
-    st.markdown("""
-    <h3 style="color: #000000; font-family: 'Courier New', monospace; border-bottom: 1px solid #000000; padding-bottom: 8px; font-size: 1.3rem; font-weight: bold;">
-        Sequence Analysis
-    </h3>
-    """, unsafe_allow_html=True)
+    st.subheader("Sequence Analysis")
     
     if 'error' in sequences:
         st.error(f"Sequence analysis failed: {sequences['error']}")
@@ -876,11 +813,7 @@ def display_sequence_analysis(sequences):
 
 def display_physicochemical_analysis(physichem):
     """Display physicochemical properties analysis"""
-    st.markdown("""
-    <h3 style="color: #000000; font-family: 'Courier New', monospace; border-bottom: 1px solid #000000; padding-bottom: 8px; font-size: 1.3rem; font-weight: bold;">
-        Physicochemical Properties
-    </h3>
-    """, unsafe_allow_html=True)
+    st.subheader("Physicochemical Properties")
     
     if 'error' in physichem:
         st.error(f"Physicochemical analysis failed: {physichem['error']}")
@@ -921,11 +854,7 @@ def display_physicochemical_analysis(physichem):
 
 def display_hetatom_analysis():
     """Display HETATOM analysis if present"""
-    st.markdown("""
-    <h3 style="color: #000000; font-family: 'Courier New', monospace; border-bottom: 1px solid #000000; padding-bottom: 8px; font-size: 1.3rem; font-weight: bold;">
-        HETATOM Analysis
-    </h3>
-    """, unsafe_allow_html=True)
+    st.subheader("HETATOM Analysis")
     
     hetatm_data = st.session_state.hetatm_data
     

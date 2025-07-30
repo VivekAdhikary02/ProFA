@@ -13,6 +13,7 @@ A streamlined Streamlit-based web application for analyzing Protein Data Bank (P
 - **Error Prevention**: Complete sequence matrix display removed due to DataFrame creation issues, download options maintained
 - **HOH Atom Filtering**: Added user option to include/exclude HOH (water) atoms from HETATOM analysis
 - **Chain-wise HETATOM Export**: Added individual chain HETATOM downloads in PDB format
+- **UI/UX Improvements**: Removed custom theme to support system default (light/dark mode), implemented centered full-screen loading animation with protein-like spinner
 
 **Date: 2025-07-25**
 - **Alpha Carbon Pairwise Distance Analysis**: New comprehensive distance calculator measuring ALL pairwise Cα-Cα distances within each chain
