@@ -670,44 +670,27 @@ def display_bond_angle_analysis(bond_angles):
         smallest_df.index = smallest_df.index + 1  # Start numbering from 1
         st.dataframe(smallest_df, use_container_width=True)
 
-def create_distance_heatmap(matrix_df, title, max_size=50):
-    """Create a heatmap visualization for distance matrix with single-color gradient"""
+def display_distance_matrix(matrix_df, title, max_display_size=20):
+    """Display distance matrix as a table"""
     
     if matrix_df.empty:
-        return None
+        st.warning("No matrix data available")
+        return
     
-    # For large matrices, show a subset or provide option to download
-    if len(matrix_df) > max_size:
-        st.warning(f"Matrix is large ({len(matrix_df)}x{len(matrix_df)}). Showing first {max_size}x{max_size} for visualization.")
-        display_matrix = matrix_df.iloc[:max_size, :max_size]
+    st.subheader(title)
+    
+    # For large matrices, show a subset for display
+    if len(matrix_df) > max_display_size:
+        st.info(f"Matrix is large ({len(matrix_df)}x{len(matrix_df)}). Showing first {max_display_size}x{max_display_size} residues. Full matrix available for download.")
+        display_matrix = matrix_df.iloc[:max_display_size, :max_display_size]
     else:
         display_matrix = matrix_df
     
-    # Create heatmap with single-color gradient (shades of blue)
-    fig = go.Figure(data=go.Heatmap(
-        z=display_matrix.values,
-        x=display_matrix.columns,
-        y=display_matrix.index,
-        colorscale='Blues',  # Single color gradient in blue shades
-        colorbar=dict(title="Distance (Å)"),
-        hovertemplate='<b>%{y} → %{x}</b><br>Distance: %{z:.2f} Å<extra></extra>',
-        showscale=True
-    ))
+    # Round values for better display
+    display_matrix = display_matrix.round(2)
     
-    fig.update_layout(
-        title=dict(
-            text=title,
-            font=dict(family='Courier New', size=16, color='black')
-        ),
-        xaxis_title="Residue",
-        yaxis_title="Residue", 
-        font=dict(family='Courier New', size=10),
-        width=min(800, len(display_matrix.columns) * 15 + 200),
-        height=min(600, len(display_matrix.index) * 15 + 200),
-        margin=dict(l=80, r=80, t=80, b=80)
-    )
-    
-    return fig
+    # Display the matrix table
+    st.dataframe(display_matrix, use_container_width=True)
 
 def display_distance_analysis(distances):
     """Display alpha carbon distance analysis results with matrix visualizations"""
@@ -747,10 +730,8 @@ def display_distance_analysis(distances):
         for chain_id, matrix_df in distances['chain_matrices'].items():
             with st.expander(f"Chain {chain_id} Matrix ({len(matrix_df)}x{len(matrix_df)} residues)"):
                 
-                # Create and display heatmap
-                fig = create_distance_heatmap(matrix_df, f"Chain {chain_id} Distance Matrix")
-                if fig:
-                    st.plotly_chart(fig, use_container_width=True)
+                # Display matrix as table
+                display_distance_matrix(matrix_df, f"Chain {chain_id} Distance Matrix")
                 
                 # Download options
                 col1, col2 = st.columns(2)
@@ -766,32 +747,10 @@ def display_distance_analysis(distances):
                     )
                 
                 with col2:
-                    # Excel export with formatting
+                    # Excel export
                     excel_buffer = io.BytesIO()
                     with pd.ExcelWriter(excel_buffer, engine='openpyxl') as writer:
                         matrix_df.to_excel(writer, sheet_name=f'Chain_{chain_id}')
-                        
-                        # Add conditional formatting (color gradient)
-                        try:
-                            workbook = writer.book
-                            worksheet = writer.sheets[f'Chain_{chain_id}']
-                            
-                            # Get data range
-                            max_row = len(matrix_df) + 1
-                            max_col = len(matrix_df.columns) + 1
-                            
-                            # Apply color scale (blue gradient)
-                            from openpyxl.formatting.rule import ColorScaleRule
-                            color_scale = ColorScaleRule(
-                                start_type='min', start_color='FFFFFF',  # White
-                                end_type='max', end_color='0066CC'      # Blue
-                            )
-                            
-                            if max_col <= 50:  # Only apply formatting if not too large
-                                cell_range = f'B2:{chr(64 + max_col)}{max_row}'
-                                worksheet.conditional_formatting.add(cell_range, color_scale)
-                        except Exception as e:
-                            pass  # Continue without formatting if error
                     
                     excel_buffer.seek(0)
                     st.download_button(
@@ -809,10 +768,8 @@ def display_distance_analysis(distances):
             st.subheader("Whole Sequence Distance Matrix")
             st.info(f"Matrix size: {len(whole_matrix)}x{len(whole_matrix)} residues across all chains")
             
-            # Create and display heatmap
-            fig = create_distance_heatmap(whole_matrix, "Complete Sequence Distance Matrix", max_size=100)
-            if fig:
-                st.plotly_chart(fig, use_container_width=True)
+            # Display matrix as table
+            display_distance_matrix(whole_matrix, "Complete Sequence Distance Matrix", max_display_size=30)
             
             # Download options for whole sequence matrix
             col1, col2 = st.columns(2)
@@ -830,26 +787,6 @@ def display_distance_analysis(distances):
                 excel_buffer = io.BytesIO()
                 with pd.ExcelWriter(excel_buffer, engine='openpyxl') as writer:
                     whole_matrix.to_excel(writer, sheet_name='Complete_Matrix')
-                    
-                    # Add conditional formatting
-                    try:
-                        workbook = writer.book
-                        worksheet = writer.sheets['Complete_Matrix']
-                        
-                        max_row = len(whole_matrix) + 1
-                        max_col = len(whole_matrix.columns) + 1
-                        
-                        from openpyxl.formatting.rule import ColorScaleRule
-                        color_scale = ColorScaleRule(
-                            start_type='min', start_color='FFFFFF',
-                            end_type='max', end_color='0066CC'
-                        )
-                        
-                        if max_col <= 100:  # Only apply formatting if not too large
-                            cell_range = f'B2:{chr(64 + max_col)}{max_row}'
-                            worksheet.conditional_formatting.add(cell_range, color_scale)
-                    except Exception as e:
-                        pass  # Continue without formatting if error
                 
                 excel_buffer.seek(0)
                 st.download_button(
