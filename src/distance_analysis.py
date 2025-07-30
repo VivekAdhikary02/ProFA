@@ -330,7 +330,9 @@ class DistanceAnalyzer:
             labels = [f"Pos{i+1}" for i in range(n_total)]
         
         try:
-            df_matrix = pd.DataFrame(matrix, index=labels, columns=labels)
+            df_matrix = pd.DataFrame(matrix)
+            df_matrix.index = pd.Index(labels)
+            df_matrix.columns = pd.Index(labels)
             return df_matrix
         except Exception as e:
             logger.error(f"Error creating distance matrix DataFrame: {e}")
