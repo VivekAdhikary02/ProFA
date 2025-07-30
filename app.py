@@ -754,15 +754,13 @@ def display_distance_analysis(distances):
                         key=f"excel_matrix_{chain_id}"
                     )
     
-    # Display whole sequence matrix
+    # Download options for whole sequence matrix (no display to avoid errors)
     if distances.get('whole_sequence_matrix') is not None:
         whole_matrix = distances['whole_sequence_matrix']
         if not whole_matrix.empty:
-            st.subheader("Whole Sequence Distance Matrix")
+            st.subheader("Complete Sequence Distance Matrix")
             st.info(f"Matrix size: {len(whole_matrix)}x{len(whole_matrix)} residues across all chains")
-            
-            # Display matrix as table
-            display_distance_matrix(whole_matrix, "Complete Sequence Distance Matrix")
+            st.warning("Matrix display removed to prevent errors. Download options available below.")
             
             # Download options for whole sequence matrix
             col1, col2 = st.columns(2)

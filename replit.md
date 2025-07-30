@@ -5,12 +5,12 @@ A streamlined Streamlit-based web application for analyzing Protein Data Bank (P
 
 ## Recent Changes
 **Date: 2025-07-30**
-- **Matrix Visualization Implementation**: Added interactive distance matrix heatmaps for both chain-wise and whole sequence analysis
-- **Single-Color Gradient Heatmaps**: Blue gradient visualization (white to dark blue) showing spatial relationships between residues
-- **Interactive Matrix Display**: Plotly-based heatmaps with hover information showing exact distances between residue pairs
-- **Excel Export with Formatting**: Conditional color formatting in Excel exports matching web visualization
-- **Large Matrix Handling**: Smart display limiting for large matrices while maintaining full data export capability
-- **Matrix Download Options**: Both CSV and Excel formats available for all distance matrices
+- **Matrix Visualization Simplification**: Removed heatmap visualization, implemented simple scrollable table display for chain-wise matrices
+- **Complete Sequence Matrix Download Only**: Removed display of whole sequence matrix to prevent errors, kept download functionality
+- **Amino Acid Labeling**: Chain-wise matrices show "residue#-amino acid" format (15-ALA, 23-GLY)
+- **Whole Sequence Labels**: Complete matrix uses "chain-amino acid" format (A-ALA, B-GLY) for downloads
+- **No Display Limits**: Chain-wise matrices show full scrollable content without size restrictions
+- **Error Prevention**: Complete sequence matrix display removed due to DataFrame creation issues, download options maintained
 
 **Date: 2025-07-25**
 - **Alpha Carbon Pairwise Distance Analysis**: New comprehensive distance calculator measuring ALL pairwise Cα-Cα distances within each chain
