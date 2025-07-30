@@ -34,9 +34,15 @@ st.set_page_config(
 def main():
     """Main application function"""
     
-    # Loading overlay CSS only - using system default theme
+    # CSS with Courier New font and custom animations
     st.markdown("""
     <style>
+    /* Font styling for all elements */
+    * {
+        font-family: 'Courier New', monospace !important;
+    }
+    
+    /* Loading overlay for full-screen analysis */
     .loading-overlay {
         position: fixed;
         top: 0;
@@ -70,6 +76,7 @@ def main():
         font-size: 1.4rem;
         margin-bottom: 15px;
         text-align: center;
+        font-family: 'Courier New', monospace;
     }
     
     .loading-subtext {
@@ -77,6 +84,7 @@ def main():
         text-align: center;
         opacity: 0.7;
         margin-bottom: 10px;
+        font-family: 'Courier New', monospace;
     }
     
     .loading-progress {
@@ -99,8 +107,42 @@ def main():
         50% { width: 70%; }
         100% { width: 100%; }
     }
+    
+    /* Custom spinner replacement for top-right corner */
+    .stSpinner > div {
+        display: none !important;
+    }
+    
+    .custom-spinner {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        width: 40px;
+        height: 40px;
+        border: 3px solid #ccc;
+        border-top: 3px solid #007acc;
+        border-radius: 50%;
+        animation: protein-spin 1.2s linear infinite;
+        z-index: 1000;
+    }
+    
+    @keyframes protein-spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    
+    /* Streamlit element font overrides */
+    .stButton > button, .stSelectbox, .stTextInput, .stTextArea, 
+    .stMetric, .stMarkdown, .stDataFrame, .stInfo, .stSuccess, 
+    .stWarning, .stError, .stExpander, .stDownloadButton {
+        font-family: 'Courier New', monospace !important;
+    }
     </style>
     """, unsafe_allow_html=True)
+    
+    # Add custom spinner to top-right corner when processing
+    if st.session_state.get('show_spinner', False):
+        st.markdown('<div class="custom-spinner"></div>', unsafe_allow_html=True)
     
     # Simple header using default Streamlit styling
     st.title("PDB Structure Analysis Server")
@@ -115,6 +157,8 @@ def main():
         st.session_state.structure_id = None
     if 'analysis_complete' not in st.session_state:
         st.session_state.analysis_complete = False
+    if 'show_spinner' not in st.session_state:
+        st.session_state.show_spinner = False
     
     # Main interface logic
     if not st.session_state.pdb_data:
@@ -335,6 +379,7 @@ def analysis_submission_section():
     col1, col2, col3 = st.columns([1, 1, 1])
     with col2:
         if st.button("Run Complete Analysis", type="primary", use_container_width=True):
+            st.session_state.show_spinner = True
             run_comprehensive_analysis()
 
 def analyze_physicochemical_properties(sequence_analyzer, pdb_data):
@@ -433,6 +478,7 @@ def run_comprehensive_analysis():
         # Store results and mark complete
         st.session_state.analysis_results = results
         st.session_state.analysis_complete = True
+        st.session_state.show_spinner = False
         
         # Clear loading overlay and show results
         loading_placeholder.empty()
@@ -440,7 +486,8 @@ def run_comprehensive_analysis():
         st.rerun()
         
     except Exception as e:
-        # Clear loading overlay on error
+        # Clear loading overlay and spinner on error
+        st.session_state.show_spinner = False
         if 'loading_placeholder' in locals():
             loading_placeholder.empty()
         st.error(f"Analysis failed: {str(e)}")
