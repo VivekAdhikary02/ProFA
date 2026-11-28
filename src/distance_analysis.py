@@ -34,8 +34,7 @@ class DistanceAnalyzer:
                 'overall_statistics': {},
                 'all_distances': [],
                 'distance_summary': [],
-                'chain_matrices': {},
-                'whole_sequence_matrix': None
+                'chain_matrices': {}
             }
             
             chains = pdb_data.get('chains', [])
@@ -94,9 +93,6 @@ class DistanceAnalyzer:
                         'max_distance': chain_data['statistics']['max'],
                         'std_distance': chain_data['statistics']['std']
                     })
-                
-                # Create whole sequence matrix (combining all chains)
-                results['whole_sequence_matrix'] = self._create_whole_sequence_matrix(results['chain_distances'], pdb_data)
                 
                 logger.info(f"Pairwise distance analysis completed for {len(results['chain_distances'])} chains with {len(all_consecutive_distances)} total distances")
             else:
@@ -246,98 +242,6 @@ class DistanceAnalyzer:
             labels.append(f"{len(labels)+1}-UNK")
         
         return labels
-    
-    def _get_whole_sequence_labels(self, pdb_data: Dict[str, Any], chain_boundaries: Dict[str, Tuple[int, int]]) -> List[str]:
-        """Get residue labels for whole sequence with chain-amino acid format"""
-        
-        labels = []
-        atoms = pdb_data.get('coordinates', {}).get('atoms', [])
-        
-        if not atoms:
-            # Fallback labels
-            for chain_id, (start, end) in chain_boundaries.items():
-                for i in range(end - start):
-                    labels.append(f"{chain_id}-UNK")
-            return labels
-        
-        for chain_id, (start, end) in chain_boundaries.items():
-            # Get CA atoms for this chain
-            ca_atoms = [
-                atom for atom in atoms 
-                if (atom.get('chain_id') == chain_id and 
-                    atom.get('atom_name') == 'CA')
-            ]
-            
-            ca_atoms.sort(key=lambda x: x.get('residue_id', 0))
-            
-            # Create labels for this chain
-            chain_residue_count = end - start
-            for i in range(chain_residue_count):
-                if i < len(ca_atoms):
-                    residue_name = ca_atoms[i].get('residue_name', 'UNK')
-                else:
-                    residue_name = 'UNK'
-                labels.append(f"{chain_id}-{residue_name}")
-        
-        return labels
-    
-    def _create_whole_sequence_matrix(self, chain_distances: Dict[str, Any], 
-                                    pdb_data: Dict[str, Any]) -> pd.DataFrame:
-        """Create a distance matrix for the entire sequence across all chains"""
-        
-        # Get all chain coordinates in order
-        all_coords = []
-        chain_boundaries = {}  # Track where each chain starts/ends
-        current_position = 0
-        
-        chains = pdb_data.get('chains', [])
-        protein_chains = [chain for chain in chains if chain.get('chain_type') == 'Protein']
-        
-        for chain in protein_chains:
-            chain_id = chain['chain_id']
-            ca_coords = self._extract_ca_coordinates(pdb_data, chain_id)
-            
-            if ca_coords:
-                chain_boundaries[chain_id] = (current_position, current_position + len(ca_coords))
-                all_coords.extend(ca_coords)
-                current_position += len(ca_coords)
-        
-        if not all_coords:
-            return pd.DataFrame()
-        
-        # Calculate all pairwise distances for the whole sequence
-        n_total = len(all_coords)
-        matrix = np.zeros((n_total, n_total))
-        
-        for i in range(n_total):
-            for j in range(i, n_total):
-                if i == j:
-                    distance = 0.0
-                else:
-                    coord1 = np.array(all_coords[i])
-                    coord2 = np.array(all_coords[j])
-                    distance = float(np.linalg.norm(coord2 - coord1))
-                
-                matrix[i, j] = distance
-                matrix[j, i] = distance
-        
-        # Create labels with chain-amino acid format
-        labels = self._get_whole_sequence_labels(pdb_data, chain_boundaries)
-        
-        # Ensure labels match matrix dimensions
-        if len(labels) != n_total:
-            logger.warning(f"Label count ({len(labels)}) doesn't match matrix size ({n_total}). Using fallback labels.")
-            labels = [f"Pos{i+1}" for i in range(n_total)]
-        
-        try:
-            df_matrix = pd.DataFrame(matrix)
-            df_matrix.index = pd.Index(labels)
-            df_matrix.columns = pd.Index(labels)
-            return df_matrix
-        except Exception as e:
-            logger.error(f"Error creating distance matrix DataFrame: {e}")
-            # Return empty DataFrame on error
-            return pd.DataFrame()
     
     def calculate_pairwise_distances(self, pdb_data: Dict[str, Any], chain_id: Optional[str] = None) -> Dict[str, Any]:
         """

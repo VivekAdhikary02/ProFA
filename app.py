@@ -781,38 +781,6 @@ def display_distance_analysis(distances):
                         key=f"excel_matrix_{chain_id}"
                     )
     
-    # Download options for whole sequence matrix (no display to avoid errors)
-    if distances.get('whole_sequence_matrix') is not None:
-        whole_matrix = distances['whole_sequence_matrix']
-        if not whole_matrix.empty:
-            st.subheader("Complete Sequence Distance Matrix")
-            st.info(f"Matrix size: {len(whole_matrix)}x{len(whole_matrix)} residues across all chains")
-            
-            # Download options for whole sequence matrix
-            col1, col2 = st.columns(2)
-            with col1:
-                csv_data = whole_matrix.to_csv()
-                st.download_button(
-                    label="Download Complete Matrix (CSV)",
-                    data=csv_data,
-                    file_name=f"{st.session_state.structure_id}_complete_matrix.csv",
-                    mime="text/csv"
-                )
-            
-            with col2:
-                # Excel export for whole sequence
-                excel_buffer = io.BytesIO()
-                with pd.ExcelWriter(excel_buffer, engine='openpyxl') as writer:
-                    whole_matrix.to_excel(writer, sheet_name='Complete_Matrix')
-                
-                excel_buffer.seek(0)
-                st.download_button(
-                    label="Download Complete Matrix (Excel)",
-                    data=excel_buffer.getvalue(),
-                    file_name=f"{st.session_state.structure_id}_complete_matrix.xlsx",
-                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                )
-    
     # Chain-wise summary table  
     if distances.get('distance_summary'):
         st.subheader("Distance Summary by Chain")
@@ -958,10 +926,21 @@ def display_hetatom_analysis():
             total_atoms = len(hetatm_df)
             st.metric("Total HETATOM Atoms", total_atoms)
         
-        # Display table with expandable view
-        with st.expander("View All HETATOM Records", expanded=True):
-            hetatm_df.index = hetatm_df.index + 1  # Start numbering from 1
-            st.dataframe(hetatm_df, use_container_width=True)
+        # Keep the large HETATOM table collapsed by default to avoid
+        # rendering hundreds or thousands of rows in the frontend.
+        with st.expander("View All HETATOM Records", expanded=False):
+            preview_df = hetatm_df.head(100).copy()
+            preview_df.index = preview_df.index + 1
+            st.caption(
+                f"Preview: first {len(preview_df)} of {len(hetatm_df)} records. "
+                "Use the export buttons below to access all records."
+            )
+            st.dataframe(
+                preview_df,
+                use_container_width=True,
+                height=420,
+                hide_index=True
+            )
         
         # Group by residue name for better organization
         residue_groups = hetatm_df.groupby('residue_name').size().reset_index(name='atom_count')
@@ -1011,17 +990,36 @@ def create_hetatom_pdb_export(filtered_records):
     pdb_lines = []
     
     for record in filtered_records:
-        # Format HETATOM record according to PDB format
-        line = f"HETATM{record.get('atom_id', 1):5d} "
+        try:
+            atom_serial = int(record.get('atom_serial', record.get('atom_id', 1)))
+        except (TypeError, ValueError):
+            atom_serial = 1
+        try:
+            residue_number = int(record.get('residue_number', record.get('residue_id', 1)))
+        except (TypeError, ValueError):
+            residue_number = 1
+        try:
+            x_coord = float(record.get('x_coord', record.get('x', 0.0)))
+            y_coord = float(record.get('y_coord', record.get('y', 0.0)))
+            z_coord = float(record.get('z_coord', record.get('z', 0.0)))
+            occupancy = float(record.get('occupancy', 1.0))
+            temp_factor = float(record.get('temp_factor', 0.0))
+        except (TypeError, ValueError):
+            x_coord = y_coord = z_coord = 0.0
+            occupancy = 1.0
+            temp_factor = 0.0
+
+        # Format HETATM record according to PDB fixed-column format
+        line = f"HETATM{atom_serial:5d} "
         line += f"{record.get('atom_name', 'UNK'):>4s} "
         line += f"{record.get('residue_name', 'UNK'):>3s} "
         line += f"{record.get('chain_id', 'A'):1s}"
-        line += f"{record.get('residue_id', 1):4d}    "
-        line += f"{float(record.get('x', 0.0)):8.3f}"
-        line += f"{float(record.get('y', 0.0)):8.3f}"
-        line += f"{float(record.get('z', 0.0)):8.3f}"
-        line += f"{float(record.get('occupancy', 1.0)):6.2f}"
-        line += f"{float(record.get('temp_factor', 0.0)):6.2f}"
+        line += f"{residue_number:4d}    "
+        line += f"{x_coord:8.3f}"
+        line += f"{y_coord:8.3f}"
+        line += f"{z_coord:8.3f}"
+        line += f"{occupancy:6.2f}"
+        line += f"{temp_factor:6.2f}"
         line += f"          {record.get('element', ''):>2s}"
         pdb_lines.append(line)
     
