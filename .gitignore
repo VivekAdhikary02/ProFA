@@ -6,6 +6,21 @@ __pycache__/
 # C extensions
 *.so
 
+
+# Project specific
+logs/
+temp/
+*.pdb
+*.log
+attached_assets/
+references/
+replit.md
+prompt.md
+Instructions.txt
+summary.md
+*.cif
+*.ent
+
 # Distribution / packaging
 .Python
 build/
