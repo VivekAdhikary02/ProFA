@@ -33,7 +33,7 @@ The application processes PDB data locally, presenting chain-level results, inte
 ## Installation
 
 ### Requirements
-- Python 3.11 or higher
+- Python 3.11, 3.12, or 3.13
 - Dependencies listed in `pyproject.toml`
 
 ### Setup
@@ -54,6 +54,10 @@ pip install -e .
 ```
 
 The application provides chain-wise distance matrices only. Whole-sequence distance matrix calculation and export are not included.
+
+## Deploying on Streamlit Community Cloud
+
+Select Python 3.12 in the deployment's **Advanced settings**. The locked `pyarrow` dependency does not provide a wheel for Python 3.14, and Community Cloud cannot build it from source without CMake. If the app was already deployed with Python 3.14, redeploy it with Python 3.12 selected.
 
 ## Usage
 

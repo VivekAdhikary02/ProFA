@@ -1,0 +1,24 @@
+ .gitignore                                         |  189 [32m+[m
+ .replit                                            |   34 [31m-[m
+ Instructions.txt                                   |    4 [32m+[m
+ README.md                                          |  149 [32m+[m
+ app.py                                             |   86 [32m+[m[31m-[m
+ attached_assets/PDB_PROJECT_NEW/.idea/.gitignore   |    8 [31m-[m
+ .../PDB_PROJECT_NEW/.idea/PDB_PROJECT_NEW.iml      |    8 [31m-[m
+ .../.idea/inspectionProfiles/profiles_settings.xml |    6 [31m-[m
+ attached_assets/PDB_PROJECT_NEW/.idea/misc.xml     |    7 [31m-[m
+ attached_assets/PDB_PROJECT_NEW/.idea/modules.xml  |    8 [31m-[m
+ attached_assets/PDB_PROJECT_NEW/main.py            |   89 [31m-[m
+ attached_assets/PDB_PROJECT_NEW/static/style.css   |   34 [31m-[m
+ attached_assets/PDB_PROJECT_NEW/step new.py        |   91 [31m-[m
+ attached_assets/PDB_PROJECT_NEW/step.py            |   77 [31m-[m
+ attached_assets/PDB_PROJECT_NEW/temp/1a3n.pdb      | 5663 [31m--------------------[m
+ .../PDB_PROJECT_NEW/templates/result.html          |   26 [31m-[m
+ .../PDB_PROJECT_NEW/templates/upload.html          |   15 [31m-[m
+ attached_assets/image_1753909929784.png            |  Bin [31m5148[m -> [32m0[m bytes
+ attached_assets/image_1753910149210.png            |  Bin [31m3314[m -> [32m0[m bytes
+ prompt.md                                          |    8 [32m+[m
+ references/methodology.md                          |  235 [31m-[m
+ replit.md                                          |  121 [31m-[m
+ src/distance_analysis.py                           |   98 [32m+[m[31m-[m
+ 23 files changed, 393 insertions(+), 6563 deletions(-)
