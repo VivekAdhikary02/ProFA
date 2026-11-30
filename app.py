@@ -16,8 +16,12 @@ from src.structural_analysis import StructuralAnalyzer
 from src.sequence_analysis import SequenceAnalyzer
 from src.angle_analysis import AngleAnalyzer
 from src.distance_analysis import DistanceAnalyzer
-from src.export_utils import ExportManager
+from src.sequence_analysis import RESIDUE_CLASSES, RESIDUE_CLASS_LABELS
 from src.utils import setup_logging, validate_pdb_file
+
+APP_NAME = "ProFA"
+APP_SUBTITLE = "Integrated Geometric and Physicochemical Protein Analysis"
+APP_VERSION = "1.1.0"
 
 # Configure logging
 setup_logging()
@@ -25,11 +29,39 @@ logger = logging.getLogger(__name__)
 
 # Page configuration
 st.set_page_config(
-    page_title="PDB Structure Analysis Server",
+    page_title=APP_NAME,
     page_icon="⚗️",
     layout="wide",
     initial_sidebar_state="collapsed"
 )
+
+def render_table(df, formats=None, max_height=None):
+    """
+    Render a results table with centred headers and centred values.
+    
+    Args:
+        df: DataFrame with the values to show (numeric columns stay numeric)
+        formats: optional {column: format string} for display, e.g. "{:.2f}"
+        max_height: optional height in pixels; the table scrolls beyond it
+    """
+    display_df = df.copy()
+    for column, fmt in (formats or {}).items():
+        if column in display_df.columns:
+            display_df[column] = display_df[column].map(
+                lambda value, fmt=fmt: fmt.format(value) if pd.notna(value) else ""
+            )
+    table_html = display_df.to_html(index=False, classes="profa-table", border=0, escape=True)
+    style = f' style="max-height: {max_height}px; overflow-y: auto;"' if max_height else ""
+    st.markdown(f'<div class="profa-table-wrap"{style}>{table_html}</div>', unsafe_allow_html=True)
+
+def first_model_lines(pdb_content):
+    """Lines of the first model only (all lines if the file has no MODEL records)"""
+    lines = []
+    for line in pdb_content.split('\n'):
+        if line.startswith('ENDMDL'):
+            break
+        lines.append(line)
+    return lines
 
 def main():
     """Main application function"""
@@ -152,6 +184,38 @@ def main():
     .stWarning, .stError, .stExpander, .stDownloadButton {
         font-family: 'Courier New', monospace !important;
     }
+    
+    /* Result tables: headers and values centred in the same column */
+    .profa-table-wrap {
+        width: 100%;
+        overflow-x: auto;
+        margin: 0.25rem 0 1.25rem 0;
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+    }
+    table.profa-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.85rem;
+        margin: 0;
+    }
+    table.profa-table th, table.profa-table td {
+        text-align: center !important;
+        vertical-align: middle;
+        padding: 6px 10px;
+        border: 1px solid #e9ecef;
+        white-space: nowrap;
+    }
+    table.profa-table th {
+        background: #f8f9fa;
+        font-weight: bold;
+        position: sticky;
+        top: 0;
+        z-index: 1;
+    }
+    table.profa-table tbody tr:nth-child(even) td {
+        background: #fcfcfd;
+    }
     </style>
     """, unsafe_allow_html=True)
     
@@ -160,8 +224,8 @@ def main():
     # Centered header
     st.markdown("""
     <div style="text-align: center;">
-        <h1>PDB Structure Analysis Server</h1>
-        <p><strong>Streamlined Protein Analysis Platform</strong></p>
+        <h1>ProFA</h1>
+        <p><strong>Integrated Geometric and Physicochemical Protein Analysis</strong></p>
     </div>
     """, unsafe_allow_html=True)
     
@@ -263,7 +327,7 @@ def file_upload_section():
                             ])
                             st.dataframe(chain_df, use_container_width=True)
                         
-                        # Check for HETATOM records
+                        # Check for HETATM records
                         hetatm_info = check_hetatoms(file_content)
                         if hetatm_info['has_hetatoms']:
                             st.info(f"HETATM records detected: {hetatm_info['count']} non-standard atoms found")
@@ -289,50 +353,46 @@ def file_upload_section():
                 logger.error(f"File processing error: {str(e)}")
 
 def check_hetatoms(pdb_content):
-    """Check for HETATOM records in PDB file"""
-    hetatm_lines = [line for line in pdb_content.split('\n') if line.startswith('HETATM')]
+    """Read HETATM records of the first model from the PDB file"""
+    hetatm_lines = [line for line in first_model_lines(pdb_content) if line.startswith('HETATM')]
     
     hetatm_info = {
         'has_hetatoms': len(hetatm_lines) > 0,
         'count': len(hetatm_lines),
         'records': [],
-        'raw_lines': hetatm_lines  # Store raw PDB lines for export
+        'raw_lines': []  # Original PDB lines, aligned with 'records', used for PDB export
     }
     
-    if hetatm_lines:
-        # Parse ALL HETATOM records (removed the [:50] limit)
-        for line in hetatm_lines:
-            if len(line) >= 30:
-                try:
-                    record = {
-                        'atom_serial': line[6:11].strip(),
-                        'atom_name': line[12:16].strip(),
-                        'residue_name': line[17:20].strip(),
-                        'chain_id': line[21:22].strip(),
-                        'residue_number': line[22:26].strip(),
-                        'x_coord': line[30:38].strip(),
-                        'y_coord': line[38:46].strip(),
-                        'z_coord': line[46:54].strip(),
-                        'occupancy': line[54:60].strip() if len(line) > 54 else '',
-                        'temp_factor': line[60:66].strip() if len(line) > 60 else '',
-                        'element': line[76:78].strip() if len(line) > 76 else ''
-                    }
-                    hetatm_info['records'].append(record)
-                except Exception as e:
-                    logger.warning(f"Error parsing HETATOM line: {str(e)}")
-                    continue
+    for line in hetatm_lines:
+        if len(line) >= 30:
+            try:
+                record = {
+                    'atom_serial': line[6:11].strip(),
+                    'atom_name': line[12:16].strip(),
+                    'residue_name': line[17:20].strip(),
+                    'chain_id': line[21:22].strip(),
+                    'residue_number': line[22:26].strip(),
+                    'x_coord': line[30:38].strip(),
+                    'y_coord': line[38:46].strip(),
+                    'z_coord': line[46:54].strip(),
+                    'occupancy': line[54:60].strip() if len(line) > 54 else '',
+                    'temp_factor': line[60:66].strip() if len(line) > 60 else '',
+                    'element': line[76:78].strip() if len(line) > 76 else ''
+                }
+                hetatm_info['records'].append(record)
+                hetatm_info['raw_lines'].append(line)
+            except Exception as e:
+                logger.warning(f"Error parsing HETATM line: {str(e)}")
+                continue
     
     return hetatm_info
 
-def generate_hetatom_pdb(hetatm_lines):
-    """Generate PDB format content for HETATOM records"""
-    header = f"HEADER    HETATOM RECORDS EXTRACTED FROM {st.session_state.structure_id}\n"
-    header += f"REMARK   Generated by PDB Analysis Server on {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
-    
-    pdb_content = header
-    for line in hetatm_lines:
+def hetatm_pdb_from_lines(lines, description):
+    """PDB-format file built from original HETATM lines (exact column layout preserved)"""
+    pdb_content = f"HEADER    HETATM RECORDS {description} FROM {st.session_state.structure_id}\n"
+    pdb_content += f"REMARK 999 GENERATED BY {APP_NAME} {APP_VERSION} ON {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
+    for line in lines:
         pdb_content += line + "\n"
-    
     pdb_content += "END\n"
     return pdb_content
 
@@ -343,14 +403,14 @@ def generate_chain_pdb(chain_data, pdb_content):
     # Extract header information
     header_lines = [line for line in pdb_content.split('\n') if line.startswith(('HEADER', 'TITLE', 'COMPND', 'SOURCE', 'REMARK'))]
     
-    # Extract ATOM records for the specific chain
-    atom_lines = [line for line in pdb_content.split('\n') 
+    # Extract ATOM records for the specific chain (first model only)
+    atom_lines = [line for line in first_model_lines(pdb_content)
                   if line.startswith('ATOM') and len(line) > 21 and line[21] == chain_id]
     
     # Build PDB content
     pdb_content = f"HEADER    CHAIN {chain_id} FROM {st.session_state.structure_id}\n"
-    pdb_content += f"REMARK   Generated by PDB Analysis Server on {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
-    pdb_content += f"REMARK   Original chain length: {chain_data.get('length', 'Unknown')} residues\n"
+    pdb_content += f"REMARK 999 GENERATED BY {APP_NAME} {APP_VERSION} ON {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
+    pdb_content += f"REMARK 999 ORIGINAL CHAIN LENGTH: {chain_data.get('length', 'Unknown')} RESIDUES\n"
     
     # Add original header lines (first 5 to avoid too much clutter)
     for line in header_lines[:5]:
@@ -383,7 +443,7 @@ def analysis_submission_section():
     with col3:
         st.metric("Total Residues", st.session_state.pdb_data.get('total_residues', 0))
     
-    # HETATOM information
+    # HETATM information
     if hasattr(st.session_state, 'hetatm_data') and st.session_state.hetatm_data:
         st.info(f"HETATM records detected: {st.session_state.hetatm_data['count']} non-standard atoms")
     
@@ -396,9 +456,9 @@ def analysis_submission_section():
     
     # HOH atom selection option
     include_hoh = st.checkbox(
-        "Include HOH (water) atoms in HETATOM analysis", 
+        "Include HOH (water) atoms in HETATM analysis", 
         value=True,
-        help="Uncheck to exclude water molecules from HETATOM analysis"
+        help="Uncheck to exclude water molecules from HETATM analysis"
     )
     
     # Store the option in session state
@@ -411,43 +471,16 @@ def analysis_submission_section():
             run_comprehensive_analysis()
 
 def analyze_physicochemical_properties(sequence_analyzer, pdb_data):
-    """Analyze physicochemical properties of sequences"""
+    """Analyze physicochemical properties of all protein chains"""
     try:
         sequences = sequence_analyzer.extract_sequences(pdb_data)
         
         if not sequences:
             return {'error': 'No protein sequences found'}
         
-        # Combine all sequences for overall analysis
-        combined_sequence = ''.join([seq['sequence'] for seq in sequences])
-        
-        # Analyze composition and properties
-        composition = sequence_analyzer.analyze_composition(combined_sequence)
-        properties = sequence_analyzer.calculate_properties(combined_sequence)
-        
-        # Calculate percentages for composition
-        total_residues = sum(composition.values())
-        composition_percent = {aa: (count/total_residues*100) if total_residues > 0 else 0 
-                             for aa, count in composition.items()}
-        
-        # Get amino acid group percentages
-        hydrophobic_count = sum(composition.get(aa, 0) for aa in 'AILMFWYV')
-        charged_count = sum(composition.get(aa, 0) for aa in 'RKDE')
-        polar_count = sum(composition.get(aa, 0) for aa in 'NQSTYH')
-        
-        group_properties = {
-            'hydrophobic_residues': (hydrophobic_count/total_residues*100) if total_residues > 0 else 0,
-            'charged_residues': (charged_count/total_residues*100) if total_residues > 0 else 0,
-            'polar_residues': (polar_count/total_residues*100) if total_residues > 0 else 0,
-            'molecular_weight': properties.get('molecular_weight', 0),
-            'isoelectric_point': properties.get('isoelectric_point', 0)
-        }
-        
-        return {
-            'amino_acid_composition': composition,
-            'composition_percentages': composition_percent,
-            'properties': {**properties, **group_properties}
-        }
+        # Composition and residue classes over all chains; molecular weight and
+        # isoelectric point are computed chain by chain (see SequenceAnalyzer)
+        return sequence_analyzer.analyze_physicochemical([seq['sequence'] for seq in sequences])
         
     except Exception as e:
         logger.error(f"Physicochemical analysis failed: {str(e)}")
@@ -523,11 +556,12 @@ def get_basic_structure_info(pdb_data):
     """Extract basic structure information"""
     return {
         'structure_id': pdb_data.get('structure_id', 'Unknown'),
-        'resolution': pdb_data.get('resolution', 'N/A'),
+        'resolution': pdb_data.get('resolution') if pdb_data.get('resolution') is not None else 'N/A',
         'experimental_method': pdb_data.get('experimental_method', 'Unknown'),
         'total_chains': len(pdb_data.get('chains', [])),
         'total_residues': pdb_data.get('total_residues', 0),
         'total_atoms': pdb_data.get('total_atoms', 0),
+        'model_count': pdb_data.get('model_count', 1),
         'chain_details': pdb_data.get('chains', [])
     }
 
@@ -565,7 +599,7 @@ def display_analysis_results():
     if 'physicochemical' in results:
         display_physicochemical_analysis(results['physicochemical'])
     
-    # 6. HETATOM Analysis (if present)
+    # 7. HETATM Analysis (if present)
     if hasattr(st.session_state, 'hetatm_data') and st.session_state.hetatm_data:
         display_hetatom_analysis()
     
@@ -579,9 +613,13 @@ def display_analysis_results():
             st.session_state.analysis_results = {}
             st.session_state.analysis_complete = False
             st.session_state.structure_id = None
-            if hasattr(st.session_state, 'hetatm_data'):
-                del st.session_state.hetatm_data
+            for key in ('hetatm_data', 'original_pdb_content', 'include_hoh',
+                        'show_chain_hetatom_downloads', 'file_uploaded'):
+                if key in st.session_state:
+                    del st.session_state[key]
             st.rerun()
+    
+    st.caption(f"{APP_NAME} version {APP_VERSION}")
 
 def display_basic_info(basic_info):
     """Display basic structure information"""
@@ -591,18 +629,19 @@ def display_basic_info(basic_info):
     </h3>
     """, unsafe_allow_html=True)
     
-    col1, col2, col3, col4 = st.columns(4)
+    col1, col2, col3 = st.columns(3)
     with col1:
         st.metric("Structure ID", basic_info['structure_id'])
         st.metric("Resolution (Å)", basic_info['resolution'])
     with col2:
         st.metric("Total Chains", basic_info['total_chains'])
-        st.metric("Total Residues", basic_info['total_residues'])
+        st.metric("Total Residues", f"{basic_info['total_residues']:,}")
     with col3:
-        st.metric("Total Atoms", basic_info['total_atoms'])
+        st.metric("Total Atoms", f"{basic_info['total_atoms']:,}")
         st.metric("Method", basic_info['experimental_method'])
-    with col4:
-        pass  # Space for future metrics
+    
+    if basic_info.get('model_count', 1) > 1:
+        st.info(f"The file contains {basic_info['model_count']} models; all results are for model 1.")
     
     # Chain details table
     if basic_info['chain_details']:
@@ -617,23 +656,24 @@ def display_basic_info(basic_info):
             }
             for chain in basic_info['chain_details']
         ])
-        chain_df.index = chain_df.index + 1  # Start numbering from 1
-        st.dataframe(chain_df, use_container_width=True)
+        render_table(chain_df)
 
 def display_geometric_analysis(geometry):
     """Display geometric analysis results"""
     st.subheader("Geometric Analysis")
     
-    col1, col2, col3 = st.columns(3)
+    if 'error' in geometry:
+        st.error(f"Geometric analysis failed: {geometry['error']}")
+        return
+    
+    col1, col2 = st.columns(2)
     with col1:
-        if 'radius_of_gyration' in geometry:
-            st.metric("Radius of Gyration (Å)", f"{geometry['radius_of_gyration']:.2f}")
+        st.metric("Radius of Gyration (Å)", f"{geometry['radius_of_gyration']:.2f}")
     with col2:
-        if 'surface_area' in geometry:
-            st.metric("Surface Area (Ų)", f"{geometry['surface_area']:.2f}")
-    with col3:
-        if 'molecular_volume' in geometry:
-            st.metric("Molecular Volume (ų)", f"{geometry['molecular_volume']:.2f}")
+        st.metric("Convex-Hull Surface Area (Å²)", f"{geometry['surface_area']:,.2f}")
+    
+    if geometry.get('surface_area_method') != 'convex hull':
+        st.caption("A convex hull could not be constructed; the surface area is the atom-count approximation.")
 
 def display_bond_angle_analysis(bond_angles):
     """Display bond angle analysis with all angles and smallest 10"""
@@ -649,7 +689,7 @@ def display_bond_angle_analysis(bond_angles):
         col1, col2, col3, col4 = st.columns(4)
         
         with col1:
-            st.metric("Total Angles", stats['total_angles'])
+            st.metric("Total Angles", f"{stats['total_angles']:,}")
             st.metric("Mean Angle", f"{stats['mean_angle']:.2f}°")
         with col2:
             st.metric("Median Angle", f"{stats['median_angle']:.2f}°")
@@ -669,13 +709,14 @@ def display_bond_angle_analysis(bond_angles):
                     'Chain': angle['chain_id'],
                     'Residue ID': angle['residue_center'],
                     'Residue Name': angle['residue_name'],
-                    'Bond Angle (°)': f"{angle['complementary_angle']:.2f}",
-                    'Raw Angle (°)': f"{angle['angle']:.2f}"
+                    'Bond Angle (°)': round(angle['complementary_angle'], 2),
+                    'Raw Angle (°)': round(angle['angle'], 2)
                 }
                 for angle in bond_angles['all_angles']
             ])
-            all_angles_df.index = all_angles_df.index + 1  # Start numbering from 1
-            st.dataframe(all_angles_df, use_container_width=True)
+            st.caption("Bond Angle = 180° − Raw Angle, where Raw Angle is the angle between successive Cα–Cα vectors.")
+            render_table(all_angles_df, formats={'Bond Angle (°)': "{:.2f}", 'Raw Angle (°)': "{:.2f}"},
+                         max_height=420)
             
             # Download button for all angles
             csv_data = all_angles_df.to_csv(index=False)
@@ -691,15 +732,15 @@ def display_bond_angle_analysis(bond_angles):
         st.subheader("10 Smallest Bond Angles")
         smallest_df = pd.DataFrame([
             {
+                'Rank': rank,
                 'Chain': angle['chain_id'],
                 'Residue ID': angle['residue_center'],
                 'Residue Name': angle['residue_name'],
-                'Bond Angle (°)': f"{angle['complementary_angle']:.2f}"
+                'Bond Angle (°)': angle['complementary_angle']
             }
-            for angle in bond_angles['smallest_angles'][:10]
+            for rank, angle in enumerate(bond_angles['smallest_angles'][:10], start=1)
         ])
-        smallest_df.index = smallest_df.index + 1  # Start numbering from 1
-        st.dataframe(smallest_df, use_container_width=True)
+        render_table(smallest_df, formats={'Bond Angle (°)': "{:.2f}"})
 
 def display_distance_matrix(matrix_df, title):
     """Display distance matrix as a scrollable table without limits"""
@@ -731,7 +772,7 @@ def display_distance_analysis(distances):
         
         col1, col2, col3, col4 = st.columns(4)
         with col1:
-            st.metric("Total Distances", stats['count'])
+            st.metric("Total Distances", f"{stats['count']:,}")
             st.metric("Mean Distance (Å)", f"{stats['mean']:.2f}")
         with col2:
             st.metric("Median Distance (Å)", f"{stats['median']:.2f}")
@@ -781,18 +822,24 @@ def display_distance_analysis(distances):
                         key=f"excel_matrix_{chain_id}"
                     )
     
-    # Chain-wise summary table  
+    # Chain-wise summary table
     if distances.get('distance_summary'):
         st.subheader("Distance Summary by Chain")
-        summary_df = pd.DataFrame(distances['distance_summary'])
-        
-        # Format numerical columns
-        for col in ['mean_distance', 'min_distance', 'max_distance', 'std_distance']:
-            if col in summary_df.columns:
-                summary_df[col] = summary_df[col].round(2)
-        
-        summary_df.index = summary_df.index + 1  # Start numbering from 1
-        st.dataframe(summary_df, use_container_width=True)
+        summary_df = pd.DataFrame(distances['distance_summary']).rename(columns={
+            'chain_id': 'Chain ID',
+            'residue_count': 'Residues',
+            'distance_count': 'Distance Pairs',
+            'mean_distance': 'Mean (Å)',
+            'median_distance': 'Median (Å)',
+            'std_distance': 'SD (Å)',
+            'min_distance': 'Minimum (Å)',
+            'max_distance': 'Maximum (Å)',
+            'range_distance': 'Range (Å)',
+            'q25_distance': 'Q25 (Å)',
+            'q75_distance': 'Q75 (Å)'
+        })
+        two_decimals = {col: "{:.2f}" for col in summary_df.columns if col.endswith('(Å)')}
+        render_table(summary_df, formats={'Distance Pairs': "{:,}", **two_decimals})
 
 def display_sequence_analysis(sequences):
     """Display sequence analysis with chain-wise data and download options"""
@@ -862,195 +909,164 @@ def display_physicochemical_analysis(physichem):
     
     # Display amino acid composition
     if physichem.get('amino_acid_composition'):
-        st.subheader("Amino Acid Composition")
+        st.markdown("#### Amino Acid Composition")
         aa_df = pd.DataFrame(list(physichem['amino_acid_composition'].items()), 
                            columns=['Amino Acid', 'Count'])
-        aa_df['Percentage'] = (aa_df['Count'] / aa_df['Count'].sum() * 100).round(2)
-        st.dataframe(aa_df, use_container_width=True)
+        aa_df['Percentage (%)'] = aa_df['Count'] / aa_df['Count'].sum() * 100
+        render_table(aa_df, formats={'Percentage (%)': "{:.2f}"}, max_height=420)
         
         # Composition chart
-        fig = px.bar(aa_df, x='Amino Acid', y='Percentage', 
-                     title="Amino Acid Composition")
+        fig = px.bar(aa_df, x='Amino Acid', y='Percentage (%)')
+        fig.update_layout(margin=dict(t=20))
         st.plotly_chart(fig, use_container_width=True)
     
     # Display physicochemical properties
     if physichem.get('properties'):
-        st.subheader("Physicochemical Properties")
         props = physichem['properties']
+        st.markdown("#### Residue Classes and Molecular Properties")
         
-        col1, col2, col3 = st.columns(3)
+        # Row 1: the four mutually exclusive residue classes
+        class_cols = st.columns(4)
+        for col, class_name in zip(class_cols, RESIDUE_CLASSES):
+            with col:
+                st.metric(
+                    f"{RESIDUE_CLASS_LABELS[class_name]} Residues",
+                    f"{props[f'{class_name}_residues']:.1f}%",
+                    help=f"{', '.join(sorted(RESIDUE_CLASSES[class_name]))}; "
+                         f"{props[f'{class_name}_count']} of {props['total_residues']} residues"
+                )
+        
+        # Row 2: molecular properties
+        col1, col2, col3, col4 = st.columns(4)
         with col1:
-            if 'hydrophobic_residues' in props:
-                st.metric("Hydrophobic Residues", f"{props['hydrophobic_residues']:.1f}%")
-            if 'charged_residues' in props:
-                st.metric("Charged Residues", f"{props['charged_residues']:.1f}%")
+            st.metric("Molecular Weight", f"{props['molecular_weight']/1000:.2f} kDa")
         with col2:
-            if 'polar_residues' in props:
-                st.metric("Polar Residues", f"{props['polar_residues']:.1f}%")
-            if 'molecular_weight' in props:
-                st.metric("Molecular Weight", f"{props['molecular_weight']/1000:.2f} kDa")
+            st.metric("Isoelectric Point", f"{props['isoelectric_point']:.2f}")
         with col3:
-            if 'isoelectric_point' in props:
-                st.metric("Isoelectric Point", f"{props['isoelectric_point']:.2f}")
+            st.metric("Protein Chains", props['chain_count'])
+        with col4:
+            st.metric("Residues Analysed", f"{props['total_residues']:,}")
+        
+        class_df = pd.DataFrame([
+            {
+                'Class': RESIDUE_CLASS_LABELS[name],
+                'Residues Included': ', '.join(sorted(RESIDUE_CLASSES[name])),
+                'Count': props[f'{name}_count'],
+                'Percentage (%)': props[f'{name}_residues']
+            }
+            for name in RESIDUE_CLASSES
+        ])
+        render_table(class_df, formats={'Percentage (%)': "{:.1f}"})
+        st.caption("Molecular weight is the sum of the per-chain masses; the isoelectric point "
+                   "includes the N- and C-terminus of every chain.")
 
 def display_hetatom_analysis():
-    """Display HETATOM analysis if present"""
-    st.subheader("HETATOM Analysis")
+    """Display HETATM analysis if present"""
+    st.subheader("HETATM Analysis")
     
     hetatm_data = st.session_state.hetatm_data
     
     # Filter HOH atoms based on user preference
     include_hoh = getattr(st.session_state, 'include_hoh', True)
+    paired = list(zip(hetatm_data['records'], hetatm_data['raw_lines']))
     
     if include_hoh:
-        filtered_records = hetatm_data['records']
-        st.info(f"{hetatm_data['count']} HETATOM records detected (including HOH atoms)")
+        st.info(f"{len(paired)} HETATM records detected (including HOH atoms)")
     else:
-        filtered_records = [record for record in hetatm_data['records'] if record.get('residue_name') != 'HOH']
-        hoh_count = hetatm_data['count'] - len(filtered_records)
-        st.info(f"{len(filtered_records)} HETATOM records detected (excluding {hoh_count} HOH atoms)")
+        hoh_count = sum(1 for record, _ in paired if record.get('residue_name') == 'HOH')
+        paired = [(record, line) for record, line in paired if record.get('residue_name') != 'HOH']
+        st.info(f"{len(paired)} HETATM records detected (excluding {hoh_count} HOH atoms)")
+    
+    filtered_records = [record for record, _ in paired]
+    filtered_lines = [line for _, line in paired]
     
     if filtered_records:
-        st.subheader("All HETATOM Records")
+        st.subheader("All HETATM Records")
         hetatm_df = pd.DataFrame(filtered_records)
         
         # Show summary statistics
         col1, col2, col3 = st.columns(3)
         with col1:
-            unique_residues = hetatm_df['residue_name'].nunique()
-            st.metric("Unique Molecules", unique_residues)
+            st.metric("Unique Molecules", hetatm_df['residue_name'].nunique())
         with col2:
-            unique_chains = hetatm_df['chain_id'].nunique()
-            st.metric("Chains with HETATOMs", unique_chains)
+            st.metric("Chains with HETATM Records", hetatm_df['chain_id'].nunique())
         with col3:
-            total_atoms = len(hetatm_df)
-            st.metric("Total HETATOM Atoms", total_atoms)
+            st.metric("Total HETATM Atoms", f"{len(hetatm_df):,}")
         
-        # Keep the large HETATOM table collapsed by default to avoid
+        # Keep the large HETATM table collapsed by default to avoid
         # rendering hundreds or thousands of rows in the frontend.
-        with st.expander("View All HETATOM Records", expanded=False):
-            preview_df = hetatm_df.head(100).copy()
-            preview_df.index = preview_df.index + 1
+        with st.expander("View All HETATM Records", expanded=False):
+            preview_df = hetatm_df.head(100).rename(columns={
+                'atom_serial': 'Serial', 'atom_name': 'Atom', 'residue_name': 'Residue',
+                'chain_id': 'Chain', 'residue_number': 'Residue No.', 'x_coord': 'X',
+                'y_coord': 'Y', 'z_coord': 'Z', 'occupancy': 'Occupancy',
+                'temp_factor': 'B-factor', 'element': 'Element'
+            })
             st.caption(
                 f"Preview: first {len(preview_df)} of {len(hetatm_df)} records. "
                 "Use the export buttons below to access all records."
             )
-            st.dataframe(
-                preview_df,
-                use_container_width=True,
-                height=420,
-                hide_index=True
-            )
+            render_table(preview_df, max_height=420)
         
         # Group by residue name for better organization
-        residue_groups = hetatm_df.groupby('residue_name').size().reset_index(name='atom_count')
-        residue_groups = residue_groups.sort_values('atom_count', ascending=False)
+        residue_groups = (hetatm_df.groupby('residue_name').size()
+                          .reset_index(name='Atom Count')
+                          .rename(columns={'residue_name': 'Molecule (Residue Name)'})
+                          .sort_values('Atom Count', ascending=False))
         
-        st.subheader("HETATOM Summary by Molecule Type")
-        residue_groups.index = residue_groups.index + 1  # Start numbering from 1
-        st.dataframe(residue_groups, use_container_width=True)
+        st.subheader("HETATM Summary by Molecule Type")
+        render_table(residue_groups, formats={'Atom Count': "{:,}"})
         
         # Export options
-        st.subheader("Export HETATOM Data")
+        st.subheader("Export HETATM Data")
         col1, col2, col3 = st.columns(3)
         
         with col1:
-            # CSV Export
-            hetatm_csv = hetatm_df.to_csv(index=False)
             st.download_button(
                 label="Download as CSV",
-                data=hetatm_csv,
-                file_name=f"{st.session_state.structure_id}_hetatoms.csv",
+                data=hetatm_df.to_csv(index=False),
+                file_name=f"{st.session_state.structure_id}_hetatm.csv",
                 mime="text/csv"
             )
         
         with col2:
-            # PDB Export (All HETATOMs)
-            hetatm_pdb = create_hetatom_pdb_export(filtered_records)
             st.download_button(
                 label="Download as PDB",
-                data=hetatm_pdb,
-                file_name=f"{st.session_state.structure_id}_hetatoms.pdb",
+                data=hetatm_pdb_from_lines(filtered_lines, "EXTRACTED"),
+                file_name=f"{st.session_state.structure_id}_hetatm.pdb",
                 mime="text/plain"
             )
         
         with col3:
-            # Chain-wise PDB Export
             if st.button("Show Chain-wise Downloads"):
                 st.session_state.show_chain_hetatom_downloads = True
         
         # Chain-wise download options
         if getattr(st.session_state, 'show_chain_hetatom_downloads', False):
-            st.subheader("Chain-wise HETATOM Downloads")
-            create_chain_wise_hetatom_downloads(hetatm_df)
+            st.subheader("Chain-wise HETATM Downloads")
+            create_chain_wise_hetatom_downloads(filtered_records, filtered_lines)
 
-def create_hetatom_pdb_export(filtered_records):
-    """Create PDB format export for HETATOM records"""
+def create_chain_wise_hetatom_downloads(records, lines):
+    """Create chain-wise HETATM download options"""
     
-    pdb_lines = []
-    
-    for record in filtered_records:
-        try:
-            atom_serial = int(record.get('atom_serial', record.get('atom_id', 1)))
-        except (TypeError, ValueError):
-            atom_serial = 1
-        try:
-            residue_number = int(record.get('residue_number', record.get('residue_id', 1)))
-        except (TypeError, ValueError):
-            residue_number = 1
-        try:
-            x_coord = float(record.get('x_coord', record.get('x', 0.0)))
-            y_coord = float(record.get('y_coord', record.get('y', 0.0)))
-            z_coord = float(record.get('z_coord', record.get('z', 0.0)))
-            occupancy = float(record.get('occupancy', 1.0))
-            temp_factor = float(record.get('temp_factor', 0.0))
-        except (TypeError, ValueError):
-            x_coord = y_coord = z_coord = 0.0
-            occupancy = 1.0
-            temp_factor = 0.0
-
-        # Format HETATM record according to PDB fixed-column format
-        line = f"HETATM{atom_serial:5d} "
-        line += f"{record.get('atom_name', 'UNK'):>4s} "
-        line += f"{record.get('residue_name', 'UNK'):>3s} "
-        line += f"{record.get('chain_id', 'A'):1s}"
-        line += f"{residue_number:4d}    "
-        line += f"{x_coord:8.3f}"
-        line += f"{y_coord:8.3f}"
-        line += f"{z_coord:8.3f}"
-        line += f"{occupancy:6.2f}"
-        line += f"{temp_factor:6.2f}"
-        line += f"          {record.get('element', ''):>2s}"
-        pdb_lines.append(line)
-    
-    pdb_lines.append("END")
-    return "\n".join(pdb_lines)
-
-def create_chain_wise_hetatom_downloads(hetatm_df):
-    """Create chain-wise HETATOM download options"""
-    
-    # Group HETATOMs by chain
-    chains = hetatm_df['chain_id'].unique()
-    
+    chains = list(dict.fromkeys(record['chain_id'] for record in records))
     cols = st.columns(min(len(chains), 4))  # Max 4 columns
     
     for i, chain_id in enumerate(chains):
         with cols[i % 4]:
-            chain_hetatoms = hetatm_df[hetatm_df['chain_id'] == chain_id]
-            chain_records = chain_hetatoms.to_dict('records')
+            chain_lines = [line for record, line in zip(records, lines) if record['chain_id'] == chain_id]
+            label = chain_id or "(blank)"
             
-            st.write(f"**Chain {chain_id}**")
-            st.write(f"{len(chain_hetatoms)} HETATOMs")
+            st.write(f"**Chain {label}**")
+            st.write(f"{len(chain_lines)} HETATM atoms")
             
-            # Create PDB export for this chain
-            chain_pdb = create_hetatom_pdb_export(chain_records)
             st.download_button(
-                label=f"Download Chain {chain_id} PDB",
-                data=chain_pdb,
-                file_name=f"{st.session_state.structure_id}_chain_{chain_id}_hetatoms.pdb",
+                label=f"Download Chain {label} PDB",
+                data=hetatm_pdb_from_lines(chain_lines, f"OF CHAIN {label}"),
+                file_name=f"{st.session_state.structure_id}_chain_{chain_id or 'blank'}_hetatm.pdb",
                 mime="text/plain",
-                key=f"hetatom_chain_{chain_id}"
+                key=f"hetatom_chain_{chain_id or 'blank'}"
             )
 
 if __name__ == "__main__":
-    main()
+    main()

@@ -6,14 +6,19 @@ Handles PDB file parsing, validation, and data extraction.
 import re
 import logging
 from typing import Dict, List, Optional, Tuple, Any
-from Bio import PDB
-from Bio.PDB import PDBParser, PDBIO, Select
+from Bio.PDB import PDBParser
 from Bio.PDB.PDBExceptions import PDBConstructionWarning
 import warnings
-import numpy as np
-from io import StringIO
 import tempfile
 import os
+
+# Standard amino acid three-letter to one-letter codes
+AA_THREE_TO_ONE = {
+    'ALA': 'A', 'ARG': 'R', 'ASN': 'N', 'ASP': 'D', 'CYS': 'C',
+    'GLN': 'Q', 'GLU': 'E', 'GLY': 'G', 'HIS': 'H', 'ILE': 'I',
+    'LEU': 'L', 'LYS': 'K', 'MET': 'M', 'PHE': 'F', 'PRO': 'P',
+    'SER': 'S', 'THR': 'T', 'TRP': 'W', 'TYR': 'Y', 'VAL': 'V'
+}
 
 # Suppress BioPython warnings for cleaner output
 warnings.simplefilter('ignore', PDBConstructionWarning)
@@ -27,6 +32,7 @@ class PDBAnalyzer:
         """Initialize the PDB analyzer"""
         self.parser = PDBParser(QUIET=True)
         self.structure = None
+        self.model = None
         self.pdb_id = None
         
     def parse_pdb_content(self, pdb_content: str) -> Optional[Dict[str, Any]]:
@@ -48,6 +54,13 @@ class PDBAnalyzer:
             try:
                 # Parse structure
                 self.structure = self.parser.get_structure('structure', tmp_file_path)
+                models = list(self.structure)
+                if not models:
+                    logger.error("No models found in PDB structure")
+                    return None
+                # Analyse the first model only; multi-model files (e.g. NMR
+                # ensembles) would otherwise mix coordinates from different models
+                self.model = models[0]
                 
                 # Extract basic information
                 structure_data = self._extract_structure_info(pdb_content)
@@ -60,6 +73,7 @@ class PDBAnalyzer:
                 
                 # Calculate basic statistics
                 structure_data.update(self._calculate_basic_stats())
+                structure_data['model_count'] = len(models)
                 
                 logger.info(f"Successfully parsed PDB structure with {len(structure_data['chains'])} chains")
                 
@@ -92,8 +106,8 @@ class PDBAnalyzer:
             # Extract structure ID
             if line.startswith('HEADER'):
                 # Structure ID is typically in columns 62-66
-                if len(line) > 66:
-                    structure_data['structure_id'] = line[62:66].strip()
+                if len(line) >= 66:
+                    structure_data['structure_id'] = line[62:66].strip() or 'Unknown'
                 # Deposition date in columns 50-59
                 if len(line) > 59:
                     structure_data['deposition_date'] = line[50:59].strip()
@@ -125,48 +139,43 @@ class PDBAnalyzer:
         return structure_data
     
     def _extract_chain_info(self) -> List[Dict[str, Any]]:
-        """Extract information about protein chains"""
+        """Extract information about chains that contain standard residues (first model only)"""
         
         chains_info = []
         
-        if not self.structure:
+        if self.model is None:
             return chains_info
         
-        for model in self.structure:
-            for chain in model:
-                residues = list(chain.get_residues())
-                
-                if not residues:
-                    continue
-                
-                # Filter out hetero residues for protein chain analysis
-                protein_residues = [res for res in residues if res.get_id()[0] == ' ']
-                
-                if not protein_residues:
-                    continue
-                
-                chain_info = {
-                    'chain_id': chain.get_id(),
-                    'length': len(protein_residues),
-                    'first_residue': protein_residues[0].get_id()[1],
-                    'last_residue': protein_residues[-1].get_id()[1],
-                    'chain_type': self._determine_chain_type(protein_residues),
-                    'residue_names': [res.get_resname() for res in protein_residues],
-                    'sequence': self._extract_sequence(protein_residues)
-                }
-                
-                chains_info.append(chain_info)
+        for chain in self.model:
+            residues = list(chain.get_residues())
+            
+            # Filter out hetero residues for protein chain analysis
+            protein_residues = [res for res in residues if res.get_id()[0] == ' ']
+            
+            if not protein_residues:
+                continue
+            
+            residue_numbers = [res.get_id()[1] for res in protein_residues]
+            
+            chain_info = {
+                'chain_id': chain.get_id(),
+                'length': len(protein_residues),
+                'first_residue': min(residue_numbers),
+                'last_residue': max(residue_numbers),
+                'chain_type': self._determine_chain_type(protein_residues),
+                'residue_names': [res.get_resname() for res in protein_residues],
+                'sequence': self._extract_sequence(protein_residues)
+            }
+            
+            chains_info.append(chain_info)
         
         return chains_info
     
     def _determine_chain_type(self, residues: List) -> str:
         """Determine if chain is protein, DNA, RNA, etc."""
         
-        protein_residues = {'ALA', 'ARG', 'ASN', 'ASP', 'CYS', 'GLN', 'GLU', 'GLY', 
-                           'HIS', 'ILE', 'LEU', 'LYS', 'MET', 'PHE', 'PRO', 'SER', 
-                           'THR', 'TRP', 'TYR', 'VAL'}
-        
-        nucleic_residues = {'A', 'T', 'G', 'C', 'U', 'DA', 'DT', 'DG', 'DC'}
+        protein_residues = set(AA_THREE_TO_ONE.keys())
+        nucleic_residues = {'A', 'T', 'G', 'C', 'U', 'DA', 'DT', 'DG', 'DC', 'DU'}
         
         residue_names = set(res.get_resname() for res in residues)
         
@@ -181,25 +190,11 @@ class PDBAnalyzer:
             return 'Unknown'
     
     def _extract_sequence(self, residues: List) -> str:
-        """Extract amino acid sequence from residues"""
-        
-        # Standard amino acid codes
-        aa_codes = {
-            'ALA': 'A', 'ARG': 'R', 'ASN': 'N', 'ASP': 'D', 'CYS': 'C',
-            'GLN': 'Q', 'GLU': 'E', 'GLY': 'G', 'HIS': 'H', 'ILE': 'I',
-            'LEU': 'L', 'LYS': 'K', 'MET': 'M', 'PHE': 'F', 'PRO': 'P',
-            'SER': 'S', 'THR': 'T', 'TRP': 'W', 'TYR': 'Y', 'VAL': 'V'
-        }
-        
-        sequence = ''
-        for residue in residues:
-            res_name = residue.get_resname()
-            sequence += aa_codes.get(res_name, 'X')  # X for unknown residues
-        
-        return sequence
+        """Extract amino acid sequence from residues (X for non-standard residue names)"""
+        return ''.join(AA_THREE_TO_ONE.get(residue.get_resname(), 'X') for residue in residues)
     
     def _extract_coordinates(self) -> Dict[str, List]:
-        """Extract atomic coordinates"""
+        """Extract atomic coordinates of the analysed model"""
         
         coordinates = {
             'atoms': [],
@@ -207,35 +202,37 @@ class PDBAnalyzer:
             'chains': []
         }
         
-        if not self.structure:
+        if self.model is None:
             return coordinates
         
-        for model in self.structure:
-            for chain in model:
-                chain_id = chain.get_id()
+        for chain in self.model:
+            chain_id = chain.get_id()
+            
+            for residue in chain:
+                hetflag, res_number, icode = residue.get_id()
+                res_name = residue.get_resname()
                 
-                for residue in chain:
-                    res_id = residue.get_id()
-                    res_name = residue.get_resname()
+                for atom in residue:
+                    atom_data = {
+                        'chain_id': chain_id,
+                        'residue_id': res_number,
+                        'insertion_code': icode.strip(),
+                        'residue_name': res_name,
+                        # True only for standard (non-HETATM) residues
+                        'is_standard_residue': hetflag == ' ',
+                        'atom_name': atom.get_name(),
+                        'coordinates': atom.get_coord().tolist(),
+                        'bfactor': atom.get_bfactor(),
+                        'occupancy': atom.get_occupancy(),
+                        'element': atom.element if getattr(atom, 'element', None) else atom.get_name()[0]
+                    }
                     
-                    for atom in residue:
-                        atom_data = {
-                            'chain_id': chain_id,
-                            'residue_id': res_id[1],
-                            'residue_name': res_name,
-                            'atom_name': atom.get_name(),
-                            'coordinates': atom.get_coord().tolist(),
-                            'bfactor': atom.get_bfactor(),
-                            'occupancy': atom.get_occupancy(),
-                            'element': atom.element if hasattr(atom, 'element') else atom.get_name()[0]
-                        }
-                        
-                        coordinates['atoms'].append(atom_data)
+                    coordinates['atoms'].append(atom_data)
         
         return coordinates
     
     def _calculate_basic_stats(self) -> Dict[str, Any]:
-        """Calculate basic structural statistics"""
+        """Calculate basic structural statistics for the analysed model"""
         
         stats = {
             'total_atoms': 0,
@@ -245,114 +242,60 @@ class PDBAnalyzer:
             'backbone_atoms': 0
         }
         
-        if not self.structure:
+        if self.model is None:
             return stats
         
         backbone_atoms = {'N', 'CA', 'C', 'O'}
+        stats['total_chains'] = len(list(self.model.get_chains()))
         
-        for model in self.structure:
-            stats['total_chains'] = len(list(model.get_chains()))
-            
-            for chain in model:
-                for residue in chain:
-                    if residue.get_id()[0] == ' ':  # Standard residues only
-                        stats['total_residues'] += 1
+        for chain in self.model:
+            for residue in chain:
+                is_standard = residue.get_id()[0] == ' '
+                if is_standard:
+                    stats['total_residues'] += 1
+                
+                for atom in residue:
+                    stats['total_atoms'] += 1
                     
-                    for atom in residue:
-                        stats['total_atoms'] += 1
-                        
-                        if atom.get_name() == 'CA':
-                            stats['ca_atoms'] += 1
-                        
-                        if atom.get_name() in backbone_atoms:
-                            stats['backbone_atoms'] += 1
+                    if is_standard and atom.get_name() == 'CA':
+                        stats['ca_atoms'] += 1
+                    
+                    if is_standard and atom.get_name() in backbone_atoms:
+                        stats['backbone_atoms'] += 1
         
         return stats
+
+
+def residue_label(atom: Dict[str, Any]) -> str:
+    """Residue number with insertion code, e.g. '52' or '52A'"""
+    return f"{atom.get('residue_id', '')}{atom.get('insertion_code', '')}"
+
+
+def get_protein_ca_atoms(pdb_data: Dict[str, Any], chain_id: Optional[str] = None) -> Dict[str, List[Dict[str, Any]]]:
+    """
+    Shared alpha-carbon selection used by the bond-angle and distance modules.
+
+    Returns the CA atoms of standard (non-HETATM) residues in protein chains,
+    grouped by chain and sorted by residue number and insertion code. Hetero
+    groups that contain an atom named CA (for example a calcium ion) are excluded.
+    """
+    protein_chains = {
+        chain['chain_id'] for chain in pdb_data.get('chains', [])
+        if chain.get('chain_type') == 'Protein'
+    }
+    if chain_id is not None:
+        protein_chains &= {chain_id}
     
-    def get_atom_coordinates(self, atom_type: str = 'CA') -> np.ndarray:
-        """
-        Get coordinates for specific atom type
-        
-        Args:
-            atom_type (str): Type of atom to extract ('CA', 'N', 'C', etc.)
-            
-        Returns:
-            numpy array of coordinates
-        """
-        coordinates = []
-        
-        if not self.structure:
-            return np.array(coordinates)
-        
-        for model in self.structure:
-            for chain in model:
-                for residue in chain:
-                    if residue.get_id()[0] == ' ':  # Standard residues
-                        try:
-                            atom = residue[atom_type]
-                            coordinates.append(atom.get_coord())
-                        except KeyError:
-                            continue  # Atom not found in residue
-        
-        return np.array(coordinates)
+    ca_by_chain: Dict[str, List[Dict[str, Any]]] = {}
+    for atom in pdb_data.get('coordinates', {}).get('atoms', []):
+        if (atom.get('atom_name') == 'CA'
+                and atom.get('is_standard_residue', False)
+                and atom.get('chain_id') in protein_chains
+                and atom.get('coordinates') is not None):
+            ca_by_chain.setdefault(atom['chain_id'], []).append(atom)
     
-    def get_residue_positions(self) -> List[Tuple[str, int, np.ndarray]]:
-        """
-        Get residue positions with chain and sequence information
-        
-        Returns:
-            List of tuples (chain_id, residue_number, ca_coordinate)
-        """
-        positions = []
-        
-        if not self.structure:
-            return positions
-        
-        for model in self.structure:
-            for chain in model:
-                chain_id = chain.get_id()
-                
-                for residue in chain:
-                    if residue.get_id()[0] == ' ':  # Standard residues
-                        try:
-                            ca_atom = residue['CA']
-                            positions.append((
-                                chain_id,
-                                residue.get_id()[1],
-                                ca_atom.get_coord()
-                            ))
-                        except KeyError:
-                            continue  # No CA atom
-        
-        return positions
+    # Stable sort keeps file order for identical keys
+    for atoms in ca_by_chain.values():
+        atoms.sort(key=lambda a: (a.get('residue_id', 0), a.get('insertion_code', '')))
     
-    def calculate_center_of_mass(self) -> np.ndarray:
-        """Calculate center of mass of the structure"""
-        
-        if not self.structure:
-            return np.array([0.0, 0.0, 0.0])
-        
-        total_mass = 0.0
-        weighted_coords = np.array([0.0, 0.0, 0.0])
-        
-        # Approximate atomic masses
-        atomic_masses = {
-            'C': 12.01, 'N': 14.01, 'O': 16.00, 'S': 32.06,
-            'P': 30.97, 'H': 1.008, 'CA': 40.08, 'MG': 24.31,
-            'FE': 55.85, 'ZN': 65.38, 'CU': 63.55
-        }
-        
-        for model in self.structure:
-            for chain in model:
-                for residue in chain:
-                    for atom in residue:
-                        element = atom.element if hasattr(atom, 'element') else atom.get_name()[0]
-                        mass = atomic_masses.get(element, 12.01)  # Default to carbon
-                        
-                        total_mass += mass
-                        weighted_coords += mass * atom.get_coord()
-        
-        if total_mass > 0:
-            return weighted_coords / total_mass
-        else:
-            return np.array([0.0, 0.0, 0.0])
+    return ca_by_chain

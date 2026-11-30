@@ -8,6 +8,8 @@ import logging
 from typing import Dict, List, Any, Optional, Tuple
 import pandas as pd
 
+from src.pdb_analyzer import get_protein_ca_atoms, residue_label
+
 logger = logging.getLogger(__name__)
 
 class DistanceAnalyzer:
@@ -89,9 +91,13 @@ class DistanceAnalyzer:
                         'residue_count': chain_data['residue_count'],
                         'distance_count': chain_data['distance_count'],
                         'mean_distance': chain_data['statistics']['mean'],
+                        'median_distance': chain_data['statistics']['median'],
+                        'std_distance': chain_data['statistics']['std'],
                         'min_distance': chain_data['statistics']['min'],
                         'max_distance': chain_data['statistics']['max'],
-                        'std_distance': chain_data['statistics']['std']
+                        'range_distance': chain_data['statistics']['range'],
+                        'q25_distance': chain_data['statistics']['q25'],
+                        'q75_distance': chain_data['statistics']['q75']
                     })
                 
                 logger.info(f"Pairwise distance analysis completed for {len(results['chain_distances'])} chains with {len(all_consecutive_distances)} total distances")
@@ -109,23 +115,9 @@ class DistanceAnalyzer:
         
         ca_coords = []
         
-        # Get coordinates from the atoms list in pdb_data
-        atoms = pdb_data.get('coordinates', {}).get('atoms', [])
-        
-        if not atoms:
-            logger.warning(f"No atoms found in PDB data for coordinate extraction")
-            return ca_coords
-        
-        # Filter for CA atoms in the specific chain
-        ca_atoms = [
-            atom for atom in atoms 
-            if (atom.get('chain_id') == chain_id and 
-                atom.get('atom_name') == 'CA' and
-                atom.get('coordinates') is not None)
-        ]
-        
-        # Sort by residue ID to ensure proper sequence order
-        ca_atoms.sort(key=lambda x: x.get('residue_id', 0))
+        # Shared protein CA selection (standard residues of protein chains only,
+        # sorted by residue number); excludes hetero groups with an atom named CA
+        ca_atoms = get_protein_ca_atoms(pdb_data, chain_id).get(chain_id, [])
         
         for atom in ca_atoms:
             try:
@@ -215,26 +207,12 @@ class DistanceAnalyzer:
         
         labels = []
         
-        # Get atoms from PDB data to extract residue names
-        atoms = pdb_data.get('coordinates', {}).get('atoms', [])
-        
-        if not atoms:
-            # Fallback to simple numbering if no atom data
-            return [f"{i+1}-UNK" for i in range(n_residues)]
-        
-        # Filter for CA atoms in the specific chain and sort by residue ID
-        ca_atoms = [
-            atom for atom in atoms 
-            if (atom.get('chain_id') == chain_id and 
-                atom.get('atom_name') == 'CA')
-        ]
-        
-        ca_atoms.sort(key=lambda x: x.get('residue_id', 0))
+        ca_atoms = get_protein_ca_atoms(pdb_data, chain_id).get(chain_id, [])
         
         # Create labels with residue number and amino acid name
         for i, atom in enumerate(ca_atoms[:n_residues]):
             residue_name = atom.get('residue_name', 'UNK')
-            residue_id = atom.get('residue_id', i+1)
+            residue_id = residue_label(atom) or (i + 1)
             labels.append(f"{residue_id}-{residue_name}")
         
         # Fill any missing labels
@@ -299,4 +277,4 @@ class DistanceAnalyzer:
             
         except Exception as e:
             logger.error(f"Pairwise distance analysis failed: {str(e)}")
-            return {'error': str(e)}
+            return {'error': str(e)}
