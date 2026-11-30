@@ -29,4 +29,4 @@
 ### Repository
 - Removed unused modules (export_utils.py, visualization.py) and unused placeholder calculations (simplified secondary structure, Ramachandran, contacts, instability index, half-life, disorder prediction).
 - Removed unused dependencies (matplotlib, reportlab); all other locked versions unchanged.
-- Added LICENSE (MIT), updated README and project metadata.
+- Updated README and project metadata.
