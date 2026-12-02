@@ -17,6 +17,7 @@ from src.sequence_analysis import SequenceAnalyzer
 from src.angle_analysis import AngleAnalyzer
 from src.distance_analysis import DistanceAnalyzer
 from src.sequence_analysis import RESIDUE_CLASSES, RESIDUE_CLASS_LABELS
+from src.theme import is_dark_mode, page_css, top_bar
 from src.utils import setup_logging, validate_pdb_file
 
 APP_NAME = "ProFA"
@@ -220,6 +221,13 @@ def main():
     """, unsafe_allow_html=True)
     
 
+    
+    # Readability styles (same font family and alignment), plus dark mode if on
+    dark = is_dark_mode()
+    st.markdown(f"<style>{page_css(dark)}</style>", unsafe_allow_html=True)
+    
+    # Top right: tutorial button (one tutorial tab) and dark-mode switch
+    top_bar(dark, page_kind="tool")
     
     # Centered header
     st.markdown("""
@@ -568,7 +576,7 @@ def get_basic_structure_info(pdb_data):
 def display_analysis_results():
     """Display all analysis results in a streamlined format"""
     st.markdown("""
-    <h2 style="color: #1f4e79; font-family: 'Times New Roman', serif; text-align: center; margin-bottom: 30px;">
+    <h2 style="color: #000000; font-family: 'Times New Roman', serif; text-align: center; margin-bottom: 30px;">
         Analysis Results
     </h2>
     """, unsafe_allow_html=True)
@@ -917,7 +925,13 @@ def display_physicochemical_analysis(physichem):
         
         # Composition chart
         fig = px.bar(aa_df, x='Amino Acid', y='Percentage (%)')
-        fig.update_layout(margin=dict(t=20))
+        text_color = "#f1f3f5" if st.session_state.get('profa_dark_mode') else "#000000"
+        fig.update_layout(margin=dict(t=20), font=dict(color=text_color),
+                          paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
+        fig.update_xaxes(tickfont=dict(color=text_color), title_font=dict(color=text_color),
+                         linecolor=text_color, showline=True)
+        fig.update_yaxes(tickfont=dict(color=text_color), title_font=dict(color=text_color),
+                         linecolor=text_color, showline=True, gridcolor="#495057" if text_color != "#000000" else "#e9ecef")
         st.plotly_chart(fig, use_container_width=True)
     
     # Display physicochemical properties

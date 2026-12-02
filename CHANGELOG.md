@@ -25,6 +25,9 @@
 - All result tables render with centred headers and values, readable column names and consistent numbering; table font matches the rest of the interface.
 - Balanced metric layouts; residue-class table with the residues in each class; notice when a multi-model file is uploaded; "Resolution" shows N/A when not reported.
 - "Analyze New Structure" fully resets the session.
+- Clearer text throughout (same font and alignment): black instead of grey text, bold metric and widget labels, larger metric values, body text and table text, and stronger table lines.
+- New tutorial page (pages/Tutorial.py), opened in a new tab from the "How to use ProFA" button at the top right.
+- Dark-mode switch at the top right of both pages; the choice is kept in the session and in the page address (?theme=dark).
 
 ### Repository
 - Removed unused modules (export_utils.py, visualization.py) and unused placeholder calculations (simplified secondary structure, Ramachandran, contacts, instability index, half-life, disorder prediction).

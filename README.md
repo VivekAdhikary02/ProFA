@@ -38,6 +38,8 @@ The application opens at `http://localhost:8501`.
 3. Click **Run Complete Analysis**.
 4. Inspect the results and download tables, matrices, sequences and PDB extracts.
 
+A step-by-step tutorial opens in a new tab from the **How to use ProFA** button at the top right, next to the **Dark mode** switch.
+
 ## Deploying on Streamlit Community Cloud
 
 Select Python 3.12 in the deployment's **Advanced settings**. The locked `pyarrow` dependency does not provide a wheel for Python 3.14.
@@ -50,12 +52,15 @@ ProFA/
 ├── pyproject.toml             # Project metadata and dependencies
 ├── uv.lock                    # Locked dependency versions
 ├── README.md
+├── pages/
+│   └── Tutorial.py            # Tutorial page (opened from the main page)
 └── src/
     ├── pdb_analyzer.py        # PDB parsing, first-model selection, shared Cα selection
     ├── structural_analysis.py # Radius of gyration and convex-hull surface area
     ├── angle_analysis.py      # Cα–Cα–Cα virtual bond angles
     ├── distance_analysis.py   # Intra-chain Cα distance matrices and statistics
     ├── sequence_analysis.py   # Composition, residue classes, molecular weight, pI
+    ├── theme.py               # Shared light/dark styles and top-bar controls
     └── utils.py               # Validation and logging utilities
 ```
 
