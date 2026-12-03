@@ -8,6 +8,8 @@ import numpy as np
 import logging
 from typing import Dict, List, Any, Tuple, Optional
 
+from src.pdb_analyzer import get_protein_ca_atoms, residue_label
+
 logger = logging.getLogger(__name__)
 
 class AngleAnalyzer:
@@ -50,23 +52,19 @@ class AngleAnalyzer:
             if not atoms:
                 return results
             
-            # Organize CA atoms by chain
-            ca_atoms_by_chain = {}
-            for atom in atoms:
-                if atom['atom_name'] == 'CA':
-                    chain_id = atom['chain_id']
-                    if chain_id not in ca_atoms_by_chain:
-                        ca_atoms_by_chain[chain_id] = []
-                    
-                    ca_atoms_by_chain[chain_id].append({
-                        'residue_id': atom['residue_id'],
+            # Protein CA atoms of standard residues, grouped by chain and
+            # sorted by residue number (shared with the distance module)
+            ca_atoms_by_chain = {
+                chain_id: [
+                    {
+                        'residue_id': residue_label(atom),
                         'residue_name': atom['residue_name'],
                         'coordinates': atom['coordinates']
-                    })
-            
-            # Sort by residue ID for each chain
-            for chain_id in ca_atoms_by_chain:
-                ca_atoms_by_chain[chain_id].sort(key=lambda x: x['residue_id'])
+                    }
+                    for atom in chain_atoms
+                ]
+                for chain_id, chain_atoms in get_protein_ca_atoms(pdb_data).items()
+            }
             
             all_angles = []
             
@@ -96,8 +94,10 @@ class AngleAnalyzer:
                                 'chain_id': chain_id,
                                 'residue_center': ca_atoms[i + 1]['residue_id'],
                                 'residue_name': ca_atoms[i + 1]['residue_name'],
-                                'angle': angle,  # Raw angle
-                                'complementary_angle': 180.0 - angle  # As in your original function
+                                # Raw angle between successive Ca-Ca vectors v1 and v2
+                                'angle': angle,
+                                # Reported interior Ca-Ca-Ca angle: theta = 180 - raw angle
+                                'complementary_angle': 180.0 - angle
                             }
                             
                             chain_angles.append(angle_data)
@@ -379,4 +379,4 @@ class AngleAnalyzer:
             'max': float(np.max(angles_array)),
             'q25': float(np.percentile(angles_array, 25)),
             'q75': float(np.percentile(angles_array, 75))
-        }
+        }

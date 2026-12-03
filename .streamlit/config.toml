@@ -1,3 +1,6 @@
+[client]
+showSidebarNavigation = false
+
 [server]
 headless = true
 address = "0.0.0.0"
@@ -8,5 +11,5 @@ base = "light"
 primaryColor = "#1f4e79"
 backgroundColor = "#FFFFFF"
 secondaryBackgroundColor = "#f8f9fa"
-textColor = "#212529"
-font = "serif"
+textColor = "#000000"
+font = "monospace"

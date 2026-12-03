@@ -1,5 +1,5 @@
 """
-Utility functions for PDB analysis server.
+Utility functions for ProFA.
 Contains helper functions for validation, logging, and data processing.
 """
 
@@ -84,7 +84,8 @@ def validate_pdb_file(pdb_content: str) -> Dict[str, Any]:
                     validation_result['warnings'].append(f"Line {line_num}: Invalid HEADER format")
             
             elif line.startswith('ATOM  ') or line.startswith('HETATM'):
-                has_atom_records = True
+                if line.startswith('ATOM  '):
+                    has_atom_records = True
                 atom_count += 1
                 
                 # Validate ATOM record
@@ -145,7 +146,7 @@ def validate_header_line(header_line: str) -> bool:
             return False
         
         # Check PDB ID format (positions 62-66)
-        if len(header_line) > 66:
+        if len(header_line) >= 66:
             pdb_id = header_line[62:66]
             if not re.match(r'^[0-9][A-Z0-9]{3}$', pdb_id):
                 return False
@@ -188,18 +189,20 @@ def validate_atom_record(atom_line: str, line_number: int) -> Dict[str, Any]:
         except ValueError:
             result['errors'].append(f"Line {line_number}: Invalid coordinate format")
         
-        # Validate occupancy and B-factor if present
-        if len(atom_line) > 60:
+        # Validate occupancy and B-factor if present (blank fields are allowed)
+        occupancy_field = atom_line[54:60].strip()
+        if occupancy_field:
             try:
-                occupancy = float(atom_line[54:60].strip())
+                occupancy = float(occupancy_field)
                 if occupancy < 0 or occupancy > 1:
                     result['errors'].append(f"Line {line_number}: Invalid occupancy value")
             except ValueError:
                 result['errors'].append(f"Line {line_number}: Invalid occupancy format")
         
-        if len(atom_line) > 66:
+        bfactor_field = atom_line[60:66].strip()
+        if bfactor_field:
             try:
-                bfactor = float(atom_line[60:66].strip())
+                bfactor = float(bfactor_field)
                 if bfactor < 0:
                     result['errors'].append(f"Line {line_number}: Negative B-factor")
             except ValueError:
