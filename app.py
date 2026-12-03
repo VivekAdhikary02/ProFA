@@ -16,13 +16,13 @@ from src.structural_analysis import StructuralAnalyzer
 from src.sequence_analysis import SequenceAnalyzer
 from src.angle_analysis import AngleAnalyzer
 from src.distance_analysis import DistanceAnalyzer
-from src.sequence_analysis import RESIDUE_CLASSES, RESIDUE_CLASS_LABELS
+from src.sequence_analysis import RESIDUE_CLASSES, RESIDUE_CLASS_LABELS, RESIDUE_CLASS_SHORT_LABELS
 from src.theme import is_dark_mode, page_css, top_bar
 from src.utils import setup_logging, validate_pdb_file
 
 APP_NAME = "ProFA"
 APP_SUBTITLE = "Integrated Geometric and Physicochemical Protein Analysis"
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.2.0"
 
 # Configure logging
 setup_logging()
@@ -939,14 +939,14 @@ def display_physicochemical_analysis(physichem):
         props = physichem['properties']
         st.markdown("#### Residue Classes and Molecular Properties")
         
-        # Row 1: the four mutually exclusive residue classes
-        class_cols = st.columns(4)
+        # Row 1: the five mutually exclusive residue classes
+        class_cols = st.columns(len(RESIDUE_CLASSES))
         for col, class_name in zip(class_cols, RESIDUE_CLASSES):
             with col:
                 st.metric(
-                    f"{RESIDUE_CLASS_LABELS[class_name]} Residues",
+                    RESIDUE_CLASS_SHORT_LABELS[class_name],
                     f"{props[f'{class_name}_residues']:.1f}%",
-                    help=f"{', '.join(sorted(RESIDUE_CLASSES[class_name]))}; "
+                    help=f"{class_members(class_name)}; "
                          f"{props[f'{class_name}_count']} of {props['total_residues']} residues"
                 )
         
@@ -964,15 +964,23 @@ def display_physicochemical_analysis(physichem):
         class_df = pd.DataFrame([
             {
                 'Class': RESIDUE_CLASS_LABELS[name],
-                'Residues Included': ', '.join(sorted(RESIDUE_CLASSES[name])),
+                'Residues Included': class_members(name),
                 'Count': props[f'{name}_count'],
                 'Percentage (%)': props[f'{name}_residues']
             }
             for name in RESIDUE_CLASSES
         ])
+        if props.get('nonstandard_count', 0):
+            class_df.loc[len(class_df)] = ['Non-standard (no class)', 'X',
+                                           props['nonstandard_count'],
+                                           props['nonstandard_residues']]
         render_table(class_df, formats={'Percentage (%)': "{:.1f}"})
         st.caption("Molecular weight is the sum of the per-chain masses; the isoelectric point "
                    "includes the N- and C-terminus of every chain.")
+
+def class_members(name):
+    """Residues of a class, as shown to the user"""
+    return ', '.join(sorted(RESIDUE_CLASSES[name]))
 
 def display_hetatom_analysis():
     """Display HETATM analysis if present"""

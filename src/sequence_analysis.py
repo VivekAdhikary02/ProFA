@@ -14,20 +14,31 @@ logger = logging.getLogger(__name__)
 
 STANDARD_AAS = 'ACDEFGHIKLMNPQRSTVWY'
 
-# Residue classes used for the physicochemical summary. The classes are
-# mutually exclusive and, together with 'unclassified', cover all 20 standard
-# amino acids. Non-standard residues (X) are counted as unclassified.
+# Residue classes used for the physicochemical summary: the five R-group
+# classes of Lehninger Principles of Biochemistry (Nelson, Cox & Hoskins,
+# 8th edn, 2021). The classes are mutually exclusive and together cover all
+# 20 standard amino acids. Non-standard residues (X) are reported separately.
 RESIDUE_CLASSES = {
-    'hydrophobic': set('AILMFWYV'),
-    'charged': set('RKHED'),
-    'polar': set('NQST'),
-    'unclassified': set('GPC'),
+    'nonpolar_aliphatic': set('GAPVLIM'),
+    'aromatic': set('FYW'),
+    'polar_uncharged': set('STCNQ'),
+    'positive': set('KRH'),
+    'negative': set('DE'),
 }
 RESIDUE_CLASS_LABELS = {
-    'hydrophobic': 'Hydrophobic',
-    'charged': 'Charged',
-    'polar': 'Polar',
-    'unclassified': 'Unclassified',
+    'nonpolar_aliphatic': 'Nonpolar, aliphatic',
+    'aromatic': 'Aromatic',
+    'polar_uncharged': 'Polar, uncharged',
+    'positive': 'Positively charged',
+    'negative': 'Negatively charged',
+}
+# Shorter labels for the metric panel
+RESIDUE_CLASS_SHORT_LABELS = {
+    'nonpolar_aliphatic': 'Nonpolar aliphatic',
+    'aromatic': 'Aromatic',
+    'polar_uncharged': 'Polar uncharged',
+    'positive': 'Positive',
+    'negative': 'Negative',
 }
 
 # Average masses of the free amino acids (Da)
@@ -107,12 +118,12 @@ class SequenceAnalyzer:
         return composition
 
     def residue_class_counts(self, composition: Dict[str, int]) -> Dict[str, int]:
-        """Counts of hydrophobic, charged, polar and unclassified residues"""
+        """Counts of residues in each class of RESIDUE_CLASSES"""
 
         counts = {name: sum(composition.get(aa, 0) for aa in members)
                   for name, members in RESIDUE_CLASSES.items()}
-        # Non-standard residues are not assigned to a physicochemical class
-        counts['unclassified'] += composition.get('X', 0)
+        # Non-standard residues belong to no class and are reported separately
+        counts['nonstandard'] = composition.get('X', 0)
         return counts
 
     def analyze_physicochemical(self, chain_sequences: Sequence[str]) -> Dict[str, Any]:

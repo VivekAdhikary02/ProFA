@@ -74,7 +74,7 @@ Every table can be downloaded. No installation or programming is needed.
 | **Bond Angle Analysis** | Summary statistics, a table of all angles (in an expandable box, with CSV download) and the ten smallest angles |
 | **Alpha Carbon Pairwise Distance Analysis** | Overall distance statistics, a distance matrix for each chain (expandable, with CSV and Excel downloads) and a summary table per chain |
 | **Sequence Analysis** | The one-letter sequence of each protein chain |
-| **Physicochemical Properties** | Amino acid composition (table and bar chart), residue classes, molecular weight and isoelectric point |
+| **Physicochemical Properties** | Amino acid composition (table and bar chart); the five residue classes of Lehninger *Principles of Biochemistry* (nonpolar aliphatic, aromatic, polar uncharged, positively charged, negatively charged); molecular weight and isoelectric point |
 | **HETATM Analysis** | Number of HETATM atoms, molecules and chains, a preview of the first 100 records, a summary by molecule type and export buttons |
 
 ## Step 5 — Download what you need
@@ -116,7 +116,7 @@ Scroll to the bottom of the results and click **🔄 Analyze New Structure**. Th
 
 ## Try it with an example
 
-Download **1J7W** from the RCSB PDB in PDB format and upload it. You should see 4 chains, 574 residues and 4,809 atoms; a radius of gyration of 23.68 Å; 566 bond angles with a mean of 95.09°; 40,910 Cα distances; and 418 HETATM atoms (246 water and 172 haem atoms).
+Download **1J7W** from the RCSB PDB in PDB format and upload it. You should see 4 chains, 574 residues and 4,809 atoms; a radius of gyration of 23.68 Å; 566 bond angles with a mean of 95.09°; 40,910 Cα distances; residue classes of 48.4% nonpolar aliphatic, 8.7% aromatic, 17.4% polar uncharged, 16.0% positively charged and 9.4% negatively charged; a molecular weight of 62.20 kDa and an isoelectric point of 8.02; and 418 HETATM atoms (246 water and 172 haem atoms).
 """)
 
 st.markdown("---")

@@ -1,6 +1,6 @@
 [project]
 name = "profa"
-version = "1.1.0"
+version = "1.2.0"
 description = "ProFA: a web server for integrated geometric and physicochemical analysis of protein structures from PDB files"
 requires-python = ">=3.11,<3.14"
 dependencies = [
