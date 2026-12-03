@@ -28,6 +28,8 @@
 - Clearer text throughout (same font and alignment): black instead of grey text, bold metric and widget labels, larger metric values, body text and table text, and stronger table lines.
 - New tutorial page (pages/Tutorial.py), opened in a new tab from the "How to use ProFA" button at the top right.
 - Dark-mode switch at the top right of both pages; the choice is kept in the session and in the page address (?theme=dark).
+- One browser tab for the tool and one for the tutorial: "How to use ProFA" reuses the tutorial tab, and "Back to ProFA" closes it and returns to the tool tab (taking over its light/dark choice).
+- Contact section (corresponding author) at the bottom of the tutorial page.
 
 ### Repository
 - Removed unused modules (export_utils.py, visualization.py) and unused placeholder calculations (simplified secondary structure, Ramachandran, contacts, instability index, half-life, disorder prediction).

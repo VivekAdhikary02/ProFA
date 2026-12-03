@@ -133,9 +133,26 @@ READABILITY_CSS = """
     a.profa-nav-btn:hover {
         background: #e9ecef;
     }
-    [data-testid="stMarkdownContainer"]:has(> p > a.profa-nav-btn) p,
-    [data-testid="stMarkdownContainer"]:has(> a.profa-nav-btn) {
-        margin: 0;
+    /* centre the tutorial button on the dark-mode switch: Streamlit gives
+       text blocks a -16px bottom margin, which made the button sit 8px low */
+    [data-testid="stMarkdownContainer"]:has(a.profa-nav-btn),
+    [data-testid="stMarkdownContainer"]:has(a.profa-nav-btn) p {
+        margin: 0 !important;
+    }
+    a.profa-nav-btn {
+        height: 42px;
+        line-height: 26px;
+        box-sizing: border-box;
+    }
+    /* embedded frames (Back button) as blocks: no extra baseline space below */
+    [data-testid="stIFrame"] {
+        display: block;
+    }
+
+    /* Links in text (e-mail address): black and underlined */
+    .stMarkdown a:not(.profa-nav-btn) {
+        color: #000000 !important;
+        text-decoration: underline !important;
     }
     /* hide the empty helper frame that names the tool tab */
     [data-testid="stElementContainer"]:has(iframe[height="0"]) {
@@ -400,7 +417,7 @@ def back_to_tool_button(dark: bool):
 <style>
   html, body {{ margin: 0; padding: 0; background: transparent; }}
   button {{
-    width: 100%; height: 40px; cursor: pointer;
+    width: 100%; height: 42px; cursor: pointer; display: block;
     font-family: 'Courier New', monospace; font-weight: bold; font-size: 16px;
     color: {fg}; background: {bg}; border: 2px solid {fg}; border-radius: 8px;
     -webkit-text-stroke: 0.25px {fg};
@@ -432,7 +449,7 @@ def back_to_tool_button(dark: bool):
     try {{ (new win.Function("window.close();"))(); }} catch (e) {{}}
   }});
 </script>
-""", height=44)
+""", height=42)
 
 
 def _name_tool_tab():

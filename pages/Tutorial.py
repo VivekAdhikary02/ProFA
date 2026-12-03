@@ -120,6 +120,25 @@ Download **1J7W** from the RCSB PDB in PDB format and upload it. You should see 
 """)
 
 st.markdown("---")
+st.markdown("""
+## Contact
+
+For questions about ProFA, feedback, or to report a problem, please contact:
+
+<p>
+<strong>Vivek Adhikary</strong> (developer of ProFA)<br>
+E-mail: vivek.adhikary.2002@gmail.com
+</p>
+
+<p>
+<strong>Dr. Arnold Emerson Isaac</strong> (corresponding author)<br>
+School of Bio Sciences and Technology<br>
+Vellore Institute of Technology (VIT), Vellore, Tamil Nadu, India<br>
+E-mail: iarnoldemerson@vit.ac.in
+</p>
+""", unsafe_allow_html=True)
+
+st.markdown("---")
 _, back_col2, _ = st.columns([2, 1, 2])
 with back_col2:
     back_to_tool_button(dark)
