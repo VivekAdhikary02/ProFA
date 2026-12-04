@@ -22,7 +22,7 @@ from src.utils import setup_logging, validate_pdb_file
 
 APP_NAME = "ProFA"
 APP_SUBTITLE = "Integrated Geometric and Physicochemical Protein Analysis"
-APP_VERSION = "1.2.0"
+APP_VERSION = "1.3.0"
 
 # Configure logging
 setup_logging()
@@ -975,8 +975,8 @@ def display_physicochemical_analysis(physichem):
                                            props['nonstandard_count'],
                                            props['nonstandard_residues']]
         render_table(class_df, formats={'Percentage (%)': "{:.1f}"})
-        st.caption("Molecular weight is the sum of the per-chain masses; the isoelectric point "
-                   "includes the N- and C-terminus of every chain.")
+        st.caption("Molecular weight is the sum of the per-chain masses. The isoelectric point uses the "
+                   "Bjellqvist pKa scale (as in ExPASy ProtParam) and includes the N- and C-terminus of every chain.")
 
 def class_members(name):
     """Residues of a class, as shown to the user"""

@@ -101,7 +101,7 @@ Scroll to the bottom of the results and click **🔄 Analyze New Structure**. Th
 - **Dark mode:** use the **🌙 Dark mode** switch at the top right of the tool or of this page. The tutorial opens in the mode you are using, and returning to the tool keeps the mode you chose here.
 - **Chain breaks are not detected.** Residues are taken in order of residue number, so if part of a chain is missing from the file, one angle is calculated across the gap.
 - **Water and ligands are included** in the radius of gyration and the convex-hull surface area. The convex-hull area is not a solvent-accessible surface area.
-- **The isoelectric point is approximate**, because it uses generic pKa values; it can differ slightly from other calculators.
+- **The isoelectric point is a theoretical estimate.** It uses the Bjellqvist pKa scale, the same scale as ExPASy ProtParam, and describes the residues present in the file rather than the full-length native protein.
 - **Only one model** of a multi-model file is analysed (the first one).
 - **Your data stay private.** The uploaded file is kept only for your session; the temporary file created while reading it is deleted immediately afterwards.
 
@@ -116,7 +116,7 @@ Scroll to the bottom of the results and click **🔄 Analyze New Structure**. Th
 
 ## Try it with an example
 
-Download **1J7W** from the RCSB PDB in PDB format and upload it. You should see 4 chains, 574 residues and 4,809 atoms; a radius of gyration of 23.68 Å; 566 bond angles with a mean of 95.09°; 40,910 Cα distances; residue classes of 48.4% nonpolar aliphatic, 8.7% aromatic, 17.4% polar uncharged, 16.0% positively charged and 9.4% negatively charged; a molecular weight of 62.20 kDa and an isoelectric point of 8.02; and 418 HETATM atoms (246 water and 172 haem atoms).
+Download **1J7W** from the RCSB PDB in PDB format and upload it. You should see 4 chains, 574 residues and 4,809 atoms; a radius of gyration of 23.68 Å; 566 bond angles with a mean of 95.09°; 40,910 Cα distances; residue classes of 48.4% nonpolar aliphatic, 8.7% aromatic, 17.4% polar uncharged, 16.0% positively charged and 9.4% negatively charged; a molecular weight of 62.20 kDa and an isoelectric point of 7.44; and 418 HETATM atoms (246 water and 172 haem atoms).
 """)
 
 st.markdown("---")

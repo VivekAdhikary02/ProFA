@@ -51,13 +51,19 @@ AA_MOLECULAR_WEIGHTS = {
 UNKNOWN_RESIDUE_WEIGHT = 110.0   # Da, for non-standard residues
 WATER_WEIGHT = 18.015            # Da
 
-# Approximate generic pKa values of ionizable groups
-PKA_VALUES = {
-    'D': 3.9, 'E': 4.3, 'H': 6.0, 'C': 8.3, 'Y': 10.9,
-    'K': 10.5, 'R': 12.5, 'N_terminus': 9.6, 'C_terminus': 2.3
-}
-POSITIVE_SIDE_CHAINS = 'RKH'
-NEGATIVE_SIDE_CHAINS = 'DECY'
+# pKa values of the Bjellqvist scale, as used by ExPASy ProtParam and Compute pI/Mw:
+#   Bjellqvist B et al. Electrophoresis 1993;14:1023-31 (doi:10.1002/elps.11501401163)
+#   Bjellqvist B et al. Electrophoresis 1994;15:529-39 (doi:10.1002/elps.1150150171)
+# The pKa of a chain's N-terminal amino group depends on its first residue and the
+# pKa of its C-terminal carboxyl group on its last residue.
+POSITIVE_PKA = {'K': 10.0, 'R': 12.0, 'H': 5.98}
+NEGATIVE_PKA = {'D': 4.05, 'E': 4.45, 'C': 9.0, 'Y': 10.0}
+N_TERMINUS_PKA_DEFAULT = 7.5
+C_TERMINUS_PKA_DEFAULT = 3.55
+N_TERMINUS_PKA = {'A': 7.59, 'M': 7.0, 'S': 6.93, 'P': 8.36, 'T': 6.82, 'V': 7.44, 'E': 7.7}
+C_TERMINUS_PKA = {'D': 4.55, 'E': 4.75}
+POSITIVE_SIDE_CHAINS = ''.join(POSITIVE_PKA)
+NEGATIVE_SIDE_CHAINS = ''.join(NEGATIVE_PKA)
 
 PI_TOLERANCE = 1e-4   # pH units
 
@@ -177,20 +183,23 @@ class SequenceAnalyzer:
 
     @staticmethod
     def net_charge(chain_sequences: Sequence[str], ph: float) -> float:
-        """Net charge at a given pH (Henderson-Hasselbalch), termini counted per chain"""
+        """Net charge at a given pH (Henderson-Hasselbalch, Bjellqvist pKa values).
 
-        chains = [seq for seq in chain_sequences if seq]
-        n_chains = len(chains)
+        Every chain contributes its own N- and C-terminal groups, whose pKa
+        values depend on the first and last residue of that chain.
+        """
 
-        charge = n_chains * (1 / (1 + 10 ** (ph - PKA_VALUES['N_terminus'])))
-        charge -= n_chains * (1 / (1 + 10 ** (PKA_VALUES['C_terminus'] - ph)))
-
-        for sequence in chains:
+        charge = 0.0
+        for sequence in (seq for seq in chain_sequences if seq):
+            n_pka = N_TERMINUS_PKA.get(sequence[0], N_TERMINUS_PKA_DEFAULT)
+            c_pka = C_TERMINUS_PKA.get(sequence[-1], C_TERMINUS_PKA_DEFAULT)
+            charge += 1 / (1 + 10 ** (ph - n_pka))
+            charge -= 1 / (1 + 10 ** (c_pka - ph))
             for aa in sequence:
-                if aa in POSITIVE_SIDE_CHAINS:
-                    charge += 1 / (1 + 10 ** (ph - PKA_VALUES[aa]))
-                elif aa in NEGATIVE_SIDE_CHAINS:
-                    charge -= 1 / (1 + 10 ** (PKA_VALUES[aa] - ph))
+                if aa in POSITIVE_PKA:
+                    charge += 1 / (1 + 10 ** (ph - POSITIVE_PKA[aa]))
+                elif aa in NEGATIVE_PKA:
+                    charge -= 1 / (1 + 10 ** (NEGATIVE_PKA[aa] - ph))
 
         return charge
 

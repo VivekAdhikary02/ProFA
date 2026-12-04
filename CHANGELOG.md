@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0 (December 2026)
+
+### Calculations
+- The isoelectric point now uses the Bjellqvist pKa scale (Bjellqvist et al., Electrophoresis 1993 and 1994), the scale used by ExPASy ProtParam, instead of a fixed set of textbook pKa values. The pKa of each chain's N-terminal group depends on its first residue and that of its C-terminal group on its last residue. For single chains the result agrees with the Biopython implementation of the Bjellqvist method to within 0.0001 pH units. Multi-chain structures are still handled chain by chain.
+
 ## 1.2.0 (December 2026)
 
 ### Licensing

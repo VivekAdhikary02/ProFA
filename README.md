@@ -13,7 +13,7 @@
 - **Cα bond angles**: virtual Cα–Cα–Cα angle (θ = 180° − angle between successive Cα–Cα vectors) at every interior residue of each protein chain, with summary statistics and the ten smallest angles.
 - **Cα pairwise distances**: intra-chain Euclidean distance matrices, pooled and per-chain statistics.
 - **Sequences**: one-letter sequences of the observed residues of each protein chain; FASTA and per-chain PDB export.
-- **Physicochemical properties**: amino acid composition; percentages of nonpolar aliphatic (G, A, P, V, L, I, M), aromatic (F, Y, W), polar uncharged (S, T, C, N, Q), positively charged (K, R, H) and negatively charged (D, E) residues, the R-group classes of Lehninger Principles of Biochemistry (8th edition); molecular weight (sum of per-chain masses); isoelectric point (termini of every chain included).
+- **Physicochemical properties**: amino acid composition; percentages of nonpolar aliphatic (G, A, P, V, L, I, M), aromatic (F, Y, W), polar uncharged (S, T, C, N, Q), positively charged (K, R, H) and negatively charged (D, E) residues, the R-group classes of Lehninger Principles of Biochemistry (8th edition); molecular weight (sum of per-chain masses); isoelectric point with the Bjellqvist pKa scale used by ExPASy ProtParam (termini of every chain included).
 - **HETATM analysis**: all HETATM records, summary by molecule type, optional exclusion of water, whole-structure and chain-wise PDB/CSV export.
 
 ## Installation
