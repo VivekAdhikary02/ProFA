@@ -3,6 +3,8 @@
 **ProFA** is a Streamlit web server for integrated geometric and physicochemical analysis of protein structures from legacy-format PDB files.
 
 - Live server: https://profastructureanalyzer.streamlit.app/
+- Source code: https://github.com/VivekAdhikary02/ProFA
+- Licence: MIT (see `LICENSE`)
 
 ## Analysis features
 
@@ -63,6 +65,10 @@ ProFA/
     ├── theme.py               # Shared light/dark styles and top-bar controls
     └── utils.py               # Validation and logging utilities
 ```
+
+## Licence
+
+ProFA is released under the MIT License. See the `LICENSE` file for the full text.
 
 ## Contact
 

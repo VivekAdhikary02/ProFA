@@ -136,6 +136,9 @@ School of Bio Sciences and Technology<br>
 Vellore Institute of Technology (VIT), Vellore, Tamil Nadu, India<br>
 E-mail: iarnoldemerson@vit.ac.in
 </p>
+
+ProFA is open-source software released under the MIT License. The source code is available at
+<a href="https://github.com/VivekAdhikary02/ProFA" target="_blank">github.com/VivekAdhikary02/ProFA</a>.
 """, unsafe_allow_html=True)
 
 st.markdown("---")

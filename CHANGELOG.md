@@ -2,6 +2,9 @@
 
 ## 1.2.0 (December 2026)
 
+### Licensing
+- ProFA is released under the MIT License (`LICENSE` file), and the source code is public at https://github.com/VivekAdhikary02/ProFA.
+
 ### Calculations
 - Residue classes now follow the five R-group classes of Lehninger Principles of Biochemistry (Nelson, Cox & Hoskins, 8th edition, 2021): nonpolar aliphatic (G, A, P, V, L, I, M), aromatic (F, Y, W), polar uncharged (S, T, C, N, Q), positively charged (K, R, H) and negatively charged (D, E). This replaces the earlier hydrophobic / charged / polar / unclassified grouping: charged residues are split by sign, and Gly, Pro and Cys are no longer left unclassified. The five classes are mutually exclusive and cover all 20 standard amino acids; any non-standard residue is shown separately.
 
